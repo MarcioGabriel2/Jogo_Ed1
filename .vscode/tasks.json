@@ -1,0 +1,34 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "Jogar",
+            "type": "shell",
+            "command": ".\\gradlew.bat lwjgl3:run",
+            "group": { "kind": "build", "isDefault": true },
+            "presentation": { "reveal": "always", "panel": "dedicated", "clear": true },
+            "problemMatcher": []
+        },
+        {
+            "label": "Importar arte",
+            "type": "shell",
+            "command": "powershell -NoProfile -ExecutionPolicy Bypass -File ferramentas\\importar_arte.ps1",
+            "presentation": { "reveal": "always", "panel": "dedicated", "clear": true },
+            "problemMatcher": []
+        },
+        {
+            "label": "Importar arte e jogar",
+            "dependsOrder": "sequence",
+            "dependsOn": ["Importar arte", "Jogar"],
+            "problemMatcher": []
+        },
+        {
+            "label": "Rodar testes",
+            "type": "shell",
+            "command": ".\\gradlew.bat :core:test",
+            "group": "test",
+            "presentation": { "reveal": "always", "panel": "dedicated", "clear": true },
+            "problemMatcher": []
+        }
+    ]
+}
