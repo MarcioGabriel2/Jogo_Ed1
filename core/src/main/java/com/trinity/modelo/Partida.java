@@ -5,8 +5,16 @@ import com.trinity.estruturas.Pilha;
 
 import java.util.Random;
 
-/** Estado de uma partida: tabuleiro, mãos, turno e histórico de jogadas. */
+/**
+ * Estado de uma partida: tabuleiro, as duas mãos, de quem é a vez e o histórico de jogadas.
+ * Não conhece nada de tela (só regras), por isso pode ser testada sem abrir o jogo.
+ *
+ * <p>Estruturas usadas: mãos = {@link ListaEncadeada}; histórico = {@link Pilha} (para desfazer).
+ */
 public class Partida {
+
+    /** Quantas cartas cada jogador leva para a partida. */
+    public static final int CARTAS_POR_MAO = 5;
 
     private final Tabuleiro tabuleiro = new Tabuleiro();
     private final ListaEncadeada<Carta> maoJogador = new ListaEncadeada<>();
@@ -14,16 +22,24 @@ public class Partida {
     private final Pilha<Jogada> historico = new Pilha<>();
     private Dono turno;
 
+    /** Copia as cartas para as mãos e sorteia quem começa. */
     public Partida(ListaEncadeada<Carta> cartasJogador, ListaEncadeada<Carta> cartasAdversario, Random sorteio) {
-        for (Carta c : cartasJogador) maoJogador.adicionarFim(c);
-        for (Carta c : cartasAdversario) maoAdversario.adicionarFim(c);
+        for (Carta c : cartasJogador) adicionarNaMao(maoJogador, c);
+        for (Carta c : cartasAdversario) adicionarNaMao(maoAdversario, c);
         this.turno = sorteio.nextBoolean() ? Dono.JOGADOR : Dono.ADVERSARIO;
+    }
+
+    /** Põe a carta na mão e a deixa neutra (a mesma carta pode ter vindo de uma partida anterior). */
+    private void adicionarNaMao(ListaEncadeada<Carta> mao, Carta carta) {
+        carta.setDono(null);
+        mao.adicionarFim(carta);
     }
 
     public Tabuleiro tabuleiro() {
         return tabuleiro;
     }
 
+    /** De quem é a vez. */
     public Dono turno() {
         return turno;
     }
@@ -32,6 +48,7 @@ public class Partida {
         return dono == Dono.JOGADOR ? maoJogador : maoAdversario;
     }
 
+    /** A partida acaba quando os 9 espaços estão ocupados. */
     public boolean terminou() {
         return tabuleiro.estaCheio();
     }
@@ -48,7 +65,7 @@ public class Partida {
         return !historico.estaVazia();
     }
 
-    /** Joga a carta da mão de quem está na vez. */
+    /** Joga a carta da mão de quem está na vez, empilha no histórico e passa o turno. */
     public Jogada jogar(Carta carta, int espaco, int rotacao) {
         if (terminou()) throw new IllegalStateException("partida terminada");
         if (!mao(turno).contem(carta)) throw new IllegalArgumentException("carta não está na mão");
@@ -60,10 +77,10 @@ public class Partida {
         return jogada;
     }
 
-    /** Desfaz a última jogada, devolvendo a carta à mão. */
+    /** Desfaz a última jogada (topo da pilha), devolvendo a carta à mão de quem jogou. */
     public Jogada desfazer() {
         Jogada j = historico.desempilhar();
-        // capturados eram do oponente de quem jogou
+        // as cartas capturadas pertenciam ao oponente de quem jogou
         tabuleiro.desfazer(j.espaco, j.capturados, j.dono.oposto());
         mao(j.dono).adicionarFim(j.carta);
         turno = j.dono;

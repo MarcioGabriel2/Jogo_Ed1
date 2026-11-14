@@ -16,7 +16,10 @@ import com.badlogic.gdx.utils.viewport.Viewport;
 import com.trinity.TrinityGame;
 import com.trinity.modelo.Carta;
 
-/** Base das telas: viewport 1280x720, mouse em coordenadas do mundo e helpers de desenho. */
+/**
+ * Base das telas: viewport 1280x720, mouse em coordenadas do mundo e helpers de desenho.
+ * As telas só DESENHAM e leem entrada; as regras ficam no pacote {@code modelo}.
+ */
 abstract class TelaBase extends ScreenAdapter {
 
     static final float LARGURA = 1280f;
@@ -65,20 +68,16 @@ abstract class TelaBase extends ScreenAdapter {
         jogo.formas.end();
     }
 
+    /** Desenha o triângulo na cor dada; preenchido ou só contorno depende do begin() em uso. */
     protected void preencher(Triangulo t, Color cor) {
         jogo.formas.setColor(cor);
         jogo.formas.triangle(t.v[0], t.v[1], t.v[2], t.v[3], t.v[4], t.v[5]);
     }
 
-    protected void contorno(Triangulo t, Color cor) {
-        jogo.formas.setColor(cor);
-        jogo.formas.triangle(t.v[0], t.v[1], t.v[2], t.v[3], t.v[4], t.v[5]);
-    }
-
-    /** Contorno solto, para destaques por cima de cartas já desenhadas. */
+    /** Só o contorno do triângulo, para bordas e destaques por cima de cartas já desenhadas. */
     protected void destacar(Triangulo t, Color cor) {
         jogo.formas.begin(ShapeType.Line);
-        contorno(t, cor);
+        preencher(t, cor);
         jogo.formas.end();
     }
 
@@ -129,7 +128,7 @@ abstract class TelaBase extends ScreenAdapter {
     }
 
     static String textoDoValor(int valor) {
-        return valor == 10 ? "A" : String.valueOf(valor);
+        return valor == Carta.ESTRELA ? "A" : String.valueOf(valor);
     }
 
     /**

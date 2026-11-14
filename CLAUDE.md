@@ -3,6 +3,19 @@
 Responda sempre em português do Brasil. O usuário é estudante; faz TODA a arte (pixel art) e eu faço TODA a programação.
 **Prazo de entrega: 24/11/2026.** Linguagem: 100% Java (JDK 21), libGDX 1.14.2, Gradle 8.14.3 (wrapper incluso).
 
+## Regras de código (valem para TODO Claude que mexer aqui)
+- **O código será lido e explicado pelo usuário ao professor.** Deve ser claro, simples e bem organizado:
+  nomes em português, métodos curtos, sem "truques" difíceis de explicar, sem números mágicos (usar constantes
+  como `Partida.CARTAS_POR_MAO`, `Carta.ESTRELA`), sem lógica duplicada.
+- **Todo arquivo/classe/método não óbvio tem comentário Javadoc em português** explicando O QUE faz e, nas
+  estruturas de dados, ONDE são usadas e o custo (O(1), O(n)...). Ao criar código novo, siga o mesmo padrão.
+- **100% Java.** Nada de Kotlin/Scala/scripts embutidos no jogo. (Scripts `.bat`/`.ps1` são só ferramentas de apoio.)
+- **Estruturas de dados são próprias** (pacote `estruturas`); não usar `java.util` (List, ArrayList, LinkedList,
+  Stack, Queue, Collections.sort...) para elas. Nova lista/pilha/fila/busca/ordenação → usar/estender as de lá.
+  `java.util.Random`, `Comparator`, `Function` e `Predicate` são permitidos.
+- Regras do jogo ficam em `modelo/` (sem libGDX); `tela/` só desenha e lê entrada. Não misturar.
+- Ao mexer em `Tabuleiro`/`Partida`, rodar `.\gradlew.bat :core:test` e manter tudo passando.
+
 ## Requisito do professor (checklist)
 Qualidade do jogo · Vetor/Matriz · Generic · Arquivos · Pilha ou Fila · Lista encadeada · Alg. de busca · Alg. de ordenação.
 Por isso as estruturas são **próprias** (não usar `java.util` para elas): ver pacote `estruturas`.
@@ -13,7 +26,7 @@ Por isso as estruturas são **próprias** (não usar `java.util` para elas): ver
 | Generic | `ListaEncadeada<T>`, `Pilha<T>`, `Fila<T>`, `Busca`, `Ordenacao` |
 | Arquivos | lê `assets/dados/cartas.csv`; lê/grava `save/placar.txt` (`dados/Placar`) |
 | Pilha | histórico de jogadas p/ desfazer (`Partida`) |
-| Fila | classe existe e tem teste, **ainda não usada no jogo** (planejado: fila de animações de captura) |
+| Fila | fila de espaços capturados na animação de captura (`TelaPartida`) |
 | Lista encadeada | mãos, catálogo, telas |
 | Busca | binária por id e sequencial por nome (`CatalogoCartas`) |
 | Ordenação | merge sort próprio (`Ordenacao`), usado na tela de seleção |

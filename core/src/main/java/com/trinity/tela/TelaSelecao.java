@@ -7,13 +7,17 @@ import com.badlogic.gdx.graphics.glutils.ShapeRenderer.ShapeType;
 import com.trinity.TrinityGame;
 import com.trinity.estruturas.ListaEncadeada;
 import com.trinity.modelo.Carta;
+import com.trinity.modelo.Partida;
 
 import java.util.Comparator;
 
-/** Tela onde o jogador monta a mão de 5 cartas entre todas as disponíveis. */
+/**
+ * Tela onde o jogador monta a mão de 5 cartas entre todas as disponíveis.
+ * Usa ListaEncadeada (cartas exibidas e escolhidas) e a ordenação própria (botão de ordem).
+ */
 public class TelaSelecao extends TelaBase {
 
-    private static final int MAX = 5;
+    private static final int MAX = Partida.CARTAS_POR_MAO;
     private static final int COLUNAS = 5;
     private static final float CEL_W = 170f, CEL_H = 142f;
     private static final float GRADE_X = 40f, GRADE_Y = 470f;
@@ -42,8 +46,8 @@ public class TelaSelecao extends TelaBase {
     private void reordenar() {
         Comparator<Carta> criterio = switch (modo) {
             case 1 -> Comparator.comparingInt(Carta::soma).reversed();
-            case 2 -> Comparator.comparing(Carta::nome);
-            default -> Comparator.comparingInt(Carta::id);
+            case 2 -> Comparator.comparing(Carta::getNome);
+            default -> Comparator.comparingInt(Carta::getId);
         };
         exibidas = jogo.catalogo.ordenadas(criterio);
         triangulos = new Triangulo[exibidas.tamanho()];
@@ -126,13 +130,13 @@ public class TelaSelecao extends TelaBase {
         texto("Sua mão:", PAINEL_X, 520, 1.4f, Cores.BORDA, false);
         i = 0;
         for (Carta carta : escolhidas) {
-            texto(carta.nome() + "  " + carta.valor(0) + "-" + carta.valor(1) + "-" + carta.valor(2),
+            texto(carta.getNome() + "  " + carta.getLado(0) + "-" + carta.getLado(1) + "-" + carta.getLado(2),
                     PAINEL_X, 485 - i * 30, 1.1f, Cores.BORDA, false);
             i++;
         }
         if (sobMouse != null) {
             texto("Sob o mouse:", PAINEL_X, 300, 1f, Cores.BORDA, false);
-            texto(sobMouse.nome() + "  " + sobMouse.valor(0) + "-" + sobMouse.valor(1) + "-" + sobMouse.valor(2),
+            texto(sobMouse.getNome() + "  " + sobMouse.getLado(0) + "-" + sobMouse.getLado(1) + "-" + sobMouse.getLado(2),
                     PAINEL_X, 270, 1.2f, Cores.BORDA, false);
         }
         texto("JOGAR (Enter)", PAINEL_X + BTN_W / 2, JOGAR_Y + BTN_H / 2, 1.5f, Color.WHITE, true);

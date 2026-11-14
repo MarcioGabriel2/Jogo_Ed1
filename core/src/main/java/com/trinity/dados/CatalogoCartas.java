@@ -11,7 +11,13 @@ import java.io.Reader;
 import java.io.UncheckedIOException;
 import java.util.Comparator;
 
-/** Todas as cartas do jogo, lidas de arquivo CSV e mantidas em vetor ordenado por id. */
+/**
+ * Todas as cartas do jogo.
+ *
+ * <p>ARQUIVOS: as cartas vêm do CSV {@code assets/dados/cartas.csv} (formato {@code id;nome;a;b;c}).
+ * <p>VETOR: depois de lidas (numa lista encadeada) e ordenadas por id com merge sort, ficam num
+ * vetor, o que permite a BUSCA BINÁRIA por id. A busca por nome é SEQUENCIAL.
+ */
 public class CatalogoCartas {
 
     private final Carta[] cartas;
@@ -35,7 +41,7 @@ public class CatalogoCartas {
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
-        lista.ordenar(Comparator.comparingInt(Carta::id));
+        lista.ordenar(Comparator.comparingInt(Carta::getId));
         Carta[] vetor = new Carta[lista.tamanho()];
         int i = 0;
         for (Carta c : lista) vetor[i++] = c;
@@ -52,14 +58,14 @@ public class CatalogoCartas {
 
     /** Busca binária (o vetor está ordenado por id). */
     public Carta buscarPorId(int id) {
-        int i = Busca.binaria(cartas, id, Carta::id, Integer::compare);
+        int i = Busca.binaria(cartas, id, Carta::getId, Integer::compare);
         return i < 0 ? null : cartas[i];
     }
 
     /** Busca sequencial por nome, ignorando maiúsculas. */
     public Carta buscarPorNome(String nome) {
         ListaEncadeada<Carta> todas = todas();
-        int i = Busca.sequencial(todas, c -> c.nome().equalsIgnoreCase(nome));
+        int i = Busca.sequencial(todas, c -> c.getNome().equalsIgnoreCase(nome));
         return i < 0 ? null : todas.obter(i);
     }
 

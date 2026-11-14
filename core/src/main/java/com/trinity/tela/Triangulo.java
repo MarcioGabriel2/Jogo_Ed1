@@ -42,8 +42,7 @@ final class Triangulo {
 
     /** Valores visíveis de uma carta em cada lado do espaço, dada a rotação. */
     static int[] valores(Carta carta, int rotacao) {
-        return new int[]{
-                carta.valor(rotacao % 3), carta.valor((1 + rotacao) % 3), carta.valor((2 + rotacao) % 3)};
+        return new int[]{carta.getLado(0, rotacao), carta.getLado(1, rotacao), carta.getLado(2, rotacao)};
     }
 
     float largura() {
@@ -60,6 +59,7 @@ final class Triangulo {
 
     /** Ponto no meio do lado, puxado em direção ao centro (0 = na borda, 1 = no centro). */
     float[] rotulo(int lado, float puxar) {
+        // a e b = índices dos dois vértices que formam o lado (a convenção dos lados está em Tabuleiro)
         int a, b;
         if (paraCima) {
             a = lado == 0 ? 1 : lado == 1 ? 0 : 2;
@@ -73,6 +73,7 @@ final class Triangulo {
         return new float[]{mx + (centroX() - mx) * puxar, my + (centroY() - my) * puxar};
     }
 
+    /** O ponto está dentro do triângulo? (testa de que lado de cada aresta o ponto fica) */
     boolean contem(float px, float py) {
         float d1 = sinal(px, py, v[0], v[1], v[2], v[3]);
         float d2 = sinal(px, py, v[2], v[3], v[4], v[5]);

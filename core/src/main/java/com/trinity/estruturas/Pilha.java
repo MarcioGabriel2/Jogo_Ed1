@@ -1,18 +1,30 @@
 package com.trinity.estruturas;
 
-/** Pilha (LIFO) genérica, implementada sobre a lista encadeada. */
+/**
+ * ESTRUTURA DE DADOS: pilha (LIFO, "último a entrar é o primeiro a sair") GENÉRICA.
+ *
+ * <p>Implementada sobre {@link ListaEncadeada}: o topo da pilha é o início da lista,
+ * então empilhar e desempilhar são O(1).
+ *
+ * <p>Onde é usada: histórico de jogadas da {@code Partida}, para o botão "Desfazer".
+ *
+ * @param <T> tipo dos elementos
+ */
 public class Pilha<T> {
 
     private final ListaEncadeada<T> itens = new ListaEncadeada<>();
 
+    /** Coloca o valor no topo. */
     public void empilhar(T valor) {
         itens.adicionarInicio(valor);
     }
 
+    /** Remove e devolve o valor do topo. */
     public T desempilhar() {
         return itens.removerPrimeiro();
     }
 
+    /** Valor do topo, sem remover. */
     public T topo() {
         return itens.primeiro();
     }

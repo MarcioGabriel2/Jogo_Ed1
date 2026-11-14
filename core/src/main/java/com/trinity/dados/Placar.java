@@ -4,7 +4,11 @@ import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.files.FileHandle;
 import com.trinity.modelo.Dono;
 
-/** Vitórias, derrotas e empates, salvos em arquivo texto (save/placar.txt). */
+/**
+ * ARQUIVOS: vitórias, derrotas e empates, salvos em texto no formato {@code vitorias;derrotas;empates}
+ * em {@code save/placar.txt} (pasta local do jogo). Se o arquivo não existir ou estiver
+ * corrompido, o placar começa zerado.
+ */
 public class Placar {
 
     private static final String ARQUIVO = "save/placar.txt";

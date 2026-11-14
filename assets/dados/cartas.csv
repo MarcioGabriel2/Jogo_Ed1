@@ -1,9 +1,9 @@
 # id;nome;lado1;lado2;lado3   (valores 1 a 9, ou 10 = estrela)
-1;Slime;1;2;3
-2;Morcego;2;4;1
-3;Goblin;3;3;2
-4;Esqueleto;4;2;3
-5;Lobo;5;3;2
+1;Aranha;1;2;3
+2;Barata;2;4;1
+3;Besouro Hércules;3;3;2
+4;Vespa Vermelha;4;2;3
+5;Lagarta;5;3;2
 6;Fantasma;2;6;3
 7;Bruxa;4;4;4
 8;Cavaleiro;6;5;2

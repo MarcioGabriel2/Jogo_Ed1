@@ -1,0 +1,11 @@
+/* Projeto de jogo em Java (libGDX) da disciplina de Estrutura de Dados; 
+
+jogo de cartas triangulares estilo Double Twin / Triple Triad.
+
+Detalhes:
+
+    fazendo um jogo em Java para a disciplina de Estrutura de Dados (ED1), com checklist obrigatório do professor; o professor sugeriu libGDX
+    pretende desenvolver no VS Code usando o Claude no terminal
+    ideia: jogo de cartas no estilo Double Twin (Evoland, inspirado em Triple Triad), com cartas de 3 lados
+    pretende fazer a arte à mão ou usar assets prontos da internet
+*/

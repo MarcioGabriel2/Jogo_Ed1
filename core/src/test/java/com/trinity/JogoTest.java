@@ -47,7 +47,7 @@ class JogoTest {
         Carta forte = new Carta(3, "C", 6, 1, 1); // topo = 6
         assertEquals(1, t.simular(2, forte, 0, Dono.JOGADOR).tamanho());
         t.jogar(2, forte, 0, Dono.JOGADOR);
-        assertEquals(Dono.JOGADOR, t.casa(0).dono);
+        assertEquals(Dono.JOGADOR, t.casa(0).dono());
     }
 
     @Test
@@ -67,9 +67,9 @@ class JogoTest {
         t.jogar(7, new Carta(3, "C", 5, 5, 5), 0, Dono.ADVERSARIO); // vizinho do 3, fraco o bastante? não: 5 > 1
         // espaço 2 toca 0, 3 e 1; jogada forte captura 0 e 3, mas não o 7 (que só toca o 3)
         t.jogar(2, new Carta(4, "D", 9, 9, 9), 0, Dono.JOGADOR);
-        assertEquals(Dono.JOGADOR, t.casa(0).dono);
-        assertEquals(Dono.JOGADOR, t.casa(3).dono);
-        assertEquals(Dono.ADVERSARIO, t.casa(7).dono);
+        assertEquals(Dono.JOGADOR, t.casa(0).dono());
+        assertEquals(Dono.JOGADOR, t.casa(3).dono());
+        assertEquals(Dono.ADVERSARIO, t.casa(7).dono());
     }
 
     @Test
@@ -106,7 +106,7 @@ class JogoTest {
         int antes = p.tabuleiro().contar(segundo);
         p.desfazer();
         assertTrue(p.tabuleiro().estaVazio(2));
-        assertEquals(primeiro, p.tabuleiro().casa(0).dono); // voltou ao dono original
+        assertEquals(primeiro, p.tabuleiro().casa(0).dono()); // voltou ao dono original
         assertEquals(1, p.mao(segundo).tamanho());
         assertEquals(segundo, p.turno());
         assertTrue(antes >= 1);
@@ -121,9 +121,9 @@ class JogoTest {
     void catalogoBuscaEOrdena() {
         CatalogoCartas cat = catalogo();
         assertEquals(20, cat.tamanho());
-        assertEquals("Golem", cat.buscarPorId(10).nome());
+        assertEquals("Golem", cat.buscarPorId(10).getNome());
         assertNull(cat.buscarPorId(999));
-        assertEquals(20, cat.buscarPorNome("estrela").id());
+        assertEquals(20, cat.buscarPorNome("estrela").getId());
         ListaEncadeada<Carta> porSoma = cat.ordenadas(Comparator.comparingInt(Carta::soma));
         for (int i = 1; i < porSoma.tamanho(); i++) {
             assertTrue(porSoma.obter(i - 1).soma() <= porSoma.obter(i).soma());

@@ -18,7 +18,11 @@ import com.trinity.tela.TelaSelecao;
 import java.util.HashMap;
 import java.util.Map;
 
-/** Ponto de entrada do jogo: guarda os recursos compartilhados entre as telas. */
+/**
+ * Ponto de entrada do jogo (libGDX chama {@code create()} ao abrir a janela).
+ * Guarda os recursos compartilhados entre as telas (desenho, fontes, retratos, catálogo e placar)
+ * e abre a primeira tela, {@code TelaSelecao}.
+ */
 public class TrinityGame extends Game {
 
     private static final String ACENTOS = "áàâãäéèêëíìîïóòôõöúùûüçñÁÀÂÃÄÉÈÊËÍÌÎÏÓÒÔÕÖÚÙÛÜÇÑ";
@@ -63,16 +67,16 @@ public class TrinityGame extends Game {
      * Retorna null se o arquivo ainda não existir.
      */
     public Texture retrato(Carta carta) {
-        if (!retratos.containsKey(carta.id())) {
-            FileHandle arquivo = Gdx.files.internal(String.format("cartas/retratos/%02d.png", carta.id()));
+        if (!retratos.containsKey(carta.getId())) {
+            FileHandle arquivo = Gdx.files.internal(String.format("cartas/retratos/%02d.png", carta.getId()));
             Texture textura = null;
             if (arquivo.exists()) {
                 textura = new Texture(arquivo);
                 textura.setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest); // pixel art nítida
             }
-            retratos.put(carta.id(), textura);
+            retratos.put(carta.getId(), textura);
         }
-        return retratos.get(carta.id());
+        return retratos.get(carta.getId());
     }
 
     @Override

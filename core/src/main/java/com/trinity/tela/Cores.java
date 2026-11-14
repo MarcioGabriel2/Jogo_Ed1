@@ -3,6 +3,7 @@ package com.trinity.tela;
 import com.badlogic.gdx.graphics.Color;
 import com.trinity.modelo.Dono;
 
+/** Paleta de cores do jogo, num só lugar (para trocar pela ENDESGA 32 no futuro). */
 final class Cores {
     static final Color FUNDO = new Color(0.82f, 0.72f, 0.52f, 1f);
     static final Color VAZIO = new Color(0.74f, 0.64f, 0.45f, 1f);
