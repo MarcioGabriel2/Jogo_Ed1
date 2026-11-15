@@ -6,7 +6,8 @@ package com.trinity.estruturas;
  * <p>Implementada sobre {@link ListaEncadeada}: o topo da pilha é o início da lista,
  * então empilhar e desempilhar são O(1).
  *
- * <p>Onde é usada: histórico de jogadas da {@code Partida}, para o botão "Desfazer".
+ * <p>Onde é usada: hoje em nenhum lugar do jogo (o botão "Desfazer" e seu histórico foram removidos). Continua
+ * implementada e testada ({@code EstruturasTest}); o requisito "Pilha ou Fila" é cumprido pela {@code Fila}.
  *
  * @param <T> tipo dos elementos
  */

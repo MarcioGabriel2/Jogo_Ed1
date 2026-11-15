@@ -104,7 +104,7 @@ public class Tabuleiro {
         ListaEncadeada<Integer> capturados = new ListaEncadeada<>();
         for (int lado = 0; lado < Carta.LADOS; lado++) {
             int viz = VIZINHO[espaco][lado];
-            if (viz < 0 || casas[viz] == null || casas[viz].dono() == dono) continue;
+            if (!ehInimigo(viz, dono)) continue;
             int meu = carta.getLado(lado, rotacao);
             int dele = casas[viz].valorNoLado(LADO_VIZINHO[espaco][lado]);
             if (meu > dele) capturados.adicionarFim(viz);
@@ -112,20 +112,52 @@ public class Tabuleiro {
         return capturados;
     }
 
-    /** Coloca a carta e resolve os duelos. Retorna os espaços capturados. */
+    /**
+     * O espaço existe, tem carta, ela NÃO é de {@code dono} e não está intangível?
+     * (só contra inimigos atacáveis há duelo e ataque)
+     */
+    private boolean ehInimigo(int espaco, Dono dono) {
+        return espaco >= 0 && casas[espaco] != null && casas[espaco].dono() != dono
+                && !casas[espaco].carta.estaIntangivel();
+    }
+
+    /**
+     * Veneno: se o lado da carta que carrega veneno está encostado em uma carta inimiga, ela é
+     * envenenada. Acontece em todo ataque, mesmo que a carta atacada não seja capturada (empate ou perda).
+     */
+    private void envenenarVizinhos(int espaco, Carta carta, int rotacao, Dono dono) {
+        for (int lado = 0; lado < Carta.LADOS; lado++) {
+            int viz = VIZINHO[espaco][lado];
+            int ladoDaCarta = (lado + rotacao) % Carta.LADOS;
+            if (ehInimigo(viz, dono) && carta.venenoNoLado(ladoDaCarta)) {
+                casas[viz].carta.envenenar();
+            }
+        }
+    }
+
+    /**
+     * Fim de uma jogada: faz os efeitos (veneno) agirem e atualiza as habilidades (intangibilidade) em todas as
+     * cartas do tabuleiro. Devolve os espaços cujas cartas PERDERAM pontos (para a tela mostrar o "-1").
+     */
+    public ListaEncadeada<Integer> aplicarEfeitos() {
+        ListaEncadeada<Integer> enfraquecidos = new ListaEncadeada<>();
+        for (int espaco = 0; espaco < ESPACOS; espaco++) {
+            if (casas[espaco] != null && casas[espaco].carta.aoFimDaJogada()) {
+                enfraquecidos.adicionarFim(espaco);
+            }
+        }
+        return enfraquecidos;
+    }
+
+    /** Coloca a carta e resolve os duelos e o veneno. Retorna os espaços capturados. */
     public ListaEncadeada<Integer> jogar(int espaco, Carta carta, int rotacao, Dono dono) {
         if (casas[espaco] != null) throw new IllegalStateException("espaço ocupado: " + espaco);
         ListaEncadeada<Integer> capturados = simular(espaco, carta, rotacao, dono);
+        envenenarVizinhos(espaco, carta, rotacao, dono); // antes de colocar: só vizinhos inimigos
         casas[espaco] = new Casa(carta, rotacao);
         carta.setDono(dono);
         for (int viz : capturados) casas[viz].carta.setDono(dono);
+        carta.aoSerJogada(); // habilidades (ex.: espectral) valem DEPOIS do ataque
         return capturados;
-    }
-
-    /** Desfaz uma jogada: tira a carta e devolve os capturados ao dono anterior. */
-    public void desfazer(int espaco, ListaEncadeada<Integer> capturados, Dono donoOriginalDosCapturados) {
-        casas[espaco].carta.setDono(null); // a carta volta a ser neutra
-        casas[espaco] = null;
-        for (int viz : capturados) casas[viz].carta.setDono(donoOriginalDosCapturados);
     }
 }

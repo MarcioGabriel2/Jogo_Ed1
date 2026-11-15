@@ -16,12 +16,14 @@ Get-Content (Join-Path $raiz "assets\dados\cartas.csv") -Encoding UTF8 | ForEach
 }
 
 $importados = 0
+$idsComArte = @{}   # ids que ainda têm PNG de origem em arte\Personagens
 foreach ($arq in Get-ChildItem $origem -Filter *.png) {
     if ($arq.Name -notmatch '^(\d+)') {
         Write-Host "IGNORADO  $($arq.Name): o nome precisa comecar com o numero da carta (ex.: 03_goblin.png)" -ForegroundColor Yellow
         continue
     }
     $id = [int]$Matches[1]
+    $idsComArte[$id] = $true
     if (-not $nomes.ContainsKey($id)) {
         Write-Host "IGNORADO  $($arq.Name): nao existe carta com id $id no cartas.csv" -ForegroundColor Yellow
         continue
@@ -38,5 +40,28 @@ foreach ($arq in Get-ChildItem $origem -Filter *.png) {
     Write-Host ("OK        {0}  ->  carta {1:00} ({2})" -f $arq.Name, $id, $nomes[$id]) -ForegroundColor Green
     $importados++
 }
+
+# Imagens da interface: arte\modelo\<origem>  ->  assets\interface\<destino>
+$interface = @{ "Fundo_Menu.png" = "fundo_menu.png"; "Botao_124X24.png" = "botao.png"; "Engrenagem.png" = "engrenagem.png"; "Tela_Cheia.png" = "tela_cheia.png"; "Fechar.png" = "fechar.png"; "Sair.png" = "sair.png" }
+$destinoInterface = Join-Path $raiz "assets\interface"
+New-Item -ItemType Directory -Force $destinoInterface | Out-Null
+foreach ($origemInterface in $interface.Keys) {
+    $arquivo = Join-Path $raiz "arte\modelo\$origemInterface"
+    if (Test-Path $arquivo) {
+        Copy-Item $arquivo (Join-Path $destinoInterface $interface[$origemInterface]) -Force
+        Write-Host ("OK        {0}  ->  interface\{1}" -f $origemInterface, $interface[$origemInterface]) -ForegroundColor Green
+    }
+}
+
+# Retratos antigos cujo PNG de origem foi apagado também saem de assets (senão a carta continuaria com a arte velha)
+$removidos = 0
+foreach ($arq in Get-ChildItem $destino -Filter *.png) {
+    if ($arq.BaseName -match '^\d+$' -and -not $idsComArte.ContainsKey([int]$arq.BaseName)) {
+        Remove-Item $arq.FullName
+        Write-Host "REMOVIDO  $($arq.Name): nao existe mais arquivo de origem em arte\Personagens" -ForegroundColor Cyan
+        $removidos++
+    }
+}
 Write-Host ""
+if ($removidos -gt 0) { Write-Host "$removidos retrato(s) antigo(s) removido(s)." }
 Write-Host "$importados retrato(s) importado(s). Agora rode o jogo (rodar_jogo.bat)."

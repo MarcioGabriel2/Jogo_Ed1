@@ -15,6 +15,7 @@ import com.trinity.modelo.Jogada;
 import com.trinity.modelo.Partida;
 import com.trinity.modelo.Tabuleiro;
 
+import java.util.HashMap;
 import java.util.Random;
 
 /**
@@ -27,11 +28,27 @@ public class TelaPartida extends TelaBase {
     private static final float TAB_X = 400f, TAB_Y = 130f;
     private static final float MAO_Y = 525f, MAO_PASSO = 112f; // cartas da mão se sobrepõem
     private static final float MAO_X_JOGADOR = 60f, MAO_X_ADVERSARIO = 1060f;
-    private static final float SALTO_SELECIONADA = 36f;
+    /** Quanto a carta da mão avança em direção ao tabuleiro: escolhida, ou só com o mouse em cima. */
+    private static final float SALTO_SELECIONADA = 36f, SALTO_HOVER = 18f;
     private static final float ESPERA_IA = 0.9f;
-    /** Tempo, em segundos, entre uma carta capturada virar e a próxima. */
-    private static final float INTERVALO_CAPTURA = 0.4f;
-    private static final float BTN_X = 560f, BTN_Y = 40f, BTN_W = 160f, BTN_H = 44f;
+    /** Duração, em segundos, do voo da carta da mão até o espaço. */
+    private static final float DURACAO_VOO = 0.35f;
+    /** Duração da virada de UMA carta capturada (fecha, troca de cor e abre). */
+    private static final float DURACAO_VIRADA = 0.4f;
+    /** Botões do menu de pausa (centralizados). */
+    private static final float PAUSA_X = (LARGURA - BOTAO_L) / 2;
+    private static final float FIM_Y = 40f; // botões do fim da partida
+    private static final float REVANCHE_X = LARGURA / 2 - BOTAO_L - 10f, RECONSTRUIR_X = LARGURA / 2 + 10f;
+    private static final float PAUSA_VOLTAR_Y = 400f, PAUSA_CONFIG_Y = 330f, PAUSA_MENU_Y = 260f, PAUSA_SAIR_Y = 190f;
+    /** Lista vazia compartilhada: "nenhum espaço será capturado" (nunca é alterada). */
+    private static final ListaEncadeada<Integer> SEM_ALVOS = new ListaEncadeada<>();
+
+    /** Duração do "-1" (sobe e some) e quanto ele sobe, em unidades do mundo. */
+    private static final float DURACAO_PERDA = 0.8f;
+    private static final float SUBIDA_PERDA = 50f;
+    private static final String TEXTO_PERDA = "-" + Carta.PERDA_POR_TURNO;
+    /** Rapidez com que a carta escolhida sobe/desce na mão (maior = mais rápido). */
+    private static final float VELOCIDADE_SALTO = 14f;
 
     private final Partida partida;
     private final IA ia = new IA(new Random());
@@ -41,18 +58,51 @@ public class TelaPartida extends TelaBase {
     private int rotacao;
     private float espera;
     private boolean registrou;
+    private final ListaEncadeada<Carta> deck; // as 5 cartas escolhidas, para revanche e reconstruir o deck
+    private boolean pausada;
+    private final Color corPerda = new Color(Cores.PERDA);
 
-    // Animação de captura. O modelo já aplica todas as capturas de uma vez; a tela usa uma FILA
-    // para mostrar as cartas virando uma de cada vez, na ordem em que foram capturadas.
+    // ---- Animações. O modelo resolve a jogada inteira de uma vez; a tela "conta a história" aos poucos.
+    // 1) VOO: a carta jogada voa da mão até o espaço.
+    private Carta vooCarta;
+    private Dono vooDono;
+    private int vooRotacao;
+    private int vooEspaco = -1;       // -1 = sem voo em andamento
+    private Triangulo vooOrigem;
+    private float vooTempo;
+
+    // 2) VIRADA: cada carta capturada vira, uma de cada vez, na ordem em que saem de uma FILA.
     private final Fila<Integer> capturasPendentes = new Fila<>();
     private final boolean[] aindaNaoVirou = new boolean[Tabuleiro.ESPACOS];
     private Dono donoDaCaptura;       // quem capturou (as cartas ainda não viradas mostram a cor do oposto)
-    private int ultimaVirada = -1;    // espaço que acabou de virar (ganha destaque)
-    private float relogioCaptura;
+    private int viradaEspaco = -1;    // espaço que está virando agora (-1 = nenhum)
+    private float viradaTempo;
+
+    // 3) PERDA: o "-1" que sobe e some sobre a carta que perdeu pontos (veneno). Aparece quando as
+    //    animações acima terminam e não trava o jogo.
+    private final ListaEncadeada<Integer> perdasPendentes = new ListaEncadeada<>();
+    private final ListaEncadeada<Perda> perdas = new ListaEncadeada<>();
+
+    /** Um "-1" em andamento sobre um espaço do tabuleiro. */
+    private static final class Perda {
+        final int espaco;
+        float tempo;
+
+        Perda(int espaco) {
+            this.espaco = espaco;
+        }
+    }
+
+    // 4) SALTO suave das cartas da mão: cada carta tem o seu próprio avanço (sobe com o mouse em cima ou
+    //    quando escolhida, e volta ao largar). Um valor por carta evita que as seguintes percam a animação.
+    private final HashMap<Carta, Float> saltos = new HashMap<>();
+    private Carta cartaSobMouse;
 
     public TelaPartida(TrinityGame jogo, ListaEncadeada<Carta> escolhidas) {
         super(jogo);
-        partida = new Partida(escolhidas, sortearAdversario(), new Random());
+        deck = new ListaEncadeada<>();
+        for (Carta carta : escolhidas) deck.adicionarFim(carta);
+        partida = new Partida(deck, sortearAdversario(), new Random());
         for (int e = 0; e < Tabuleiro.ESPACOS; e++) {
             espacos[e] = Triangulo.doEspaco(e, TAB_X, TAB_Y, LADO_CARTA);
         }
@@ -60,13 +110,7 @@ public class TelaPartida extends TelaBase {
 
     /** Mão do adversário: cartas aleatórias e distintas do catálogo. */
     private ListaEncadeada<Carta> sortearAdversario() {
-        Random sorteio = new Random();
-        ListaEncadeada<Carta> pool = jogo.catalogo.todas();
-        ListaEncadeada<Carta> mao = new ListaEncadeada<>();
-        for (int i = 0; i < Partida.CARTAS_POR_MAO; i++) {
-            mao.adicionarFim(pool.removerEm(sorteio.nextInt(pool.tamanho())));
-        }
-        return mao;
+        return jogo.catalogo.sortear(Partida.CARTAS_POR_MAO, new Random());
     }
 
     @Override
@@ -84,11 +128,27 @@ public class TelaPartida extends TelaBase {
         rotacao = (rotacao + passos) % 3;
     }
 
-    /** Posição da carta na mão; a selecionada "salta" em direção ao tabuleiro. */
+    /** Posição da carta na mão, já com o avanço (salto) atual dela em direção ao tabuleiro. */
     private Triangulo triMao(Dono dono, int indice, Carta carta) {
-        float x = dono == Dono.JOGADOR ? MAO_X_JOGADOR : MAO_X_ADVERSARIO;
-        if (carta == selecionada) x += SALTO_SELECIONADA;
-        return Triangulo.cima(x, MAO_Y - indice * MAO_PASSO, LADO_CARTA);
+        return Triangulo.cima(xDaMao(dono) + saltos.getOrDefault(carta, 0f), MAO_Y - indice * MAO_PASSO, LADO_CARTA);
+    }
+
+    private static float xDaMao(Dono dono) {
+        return dono == Dono.JOGADOR ? MAO_X_JOGADOR : MAO_X_ADVERSARIO;
+    }
+
+    /**
+     * Carta do jogador sob o ponto (a de cima, se houver sobreposição), ou null. Vale tanto a posição
+     * parada quanto a levantada, para a carta não "fugir" do mouse ao subir.
+     */
+    private Carta cartaDoJogadorSob(float x, float y) {
+        ListaEncadeada<Carta> mao = partida.mao(Dono.JOGADOR);
+        for (int i = mao.tamanho() - 1; i >= 0; i--) { // a última da mão está por cima
+            Carta carta = mao.obter(i);
+            Triangulo parada = Triangulo.cima(xDaMao(Dono.JOGADOR), MAO_Y - i * MAO_PASSO, LADO_CARTA);
+            if (parada.contem(x, y) || triMao(Dono.JOGADOR, i, carta).contem(x, y)) return carta;
+        }
+        return null;
     }
 
     @Override
@@ -101,22 +161,24 @@ public class TelaPartida extends TelaBase {
 
     private void atualizar(float delta) {
         atualizarMouse();
-        if (Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) {
-            jogo.setScreen(new TelaSelecao(jogo));
-            return;
+        if (Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) pausada = !pausada;
+        if (pausada) {
+            atualizarPausa();
+            return; // pausado: nada do jogo anda (nem a IA, nem as animações)
         }
-        if (!capturasPendentes.estaVazia() || ultimaVirada >= 0) {
-            animarCapturas(delta);
-            return;
-        }
+        atualizarSalto(delta);
+        atualizarPerdas(delta);
+        if (animar(delta)) return; // enquanto algo anima, o jogo fica parado
         if (partida.terminou()) {
             if (!registrou) {
                 jogo.placar.registrar(partida.vencedor());
                 registrou = true;
             }
-            if (Gdx.input.isKeyJustPressed(Input.Keys.ENTER) || Gdx.input.isKeyJustPressed(Input.Keys.SPACE)
-                    || Gdx.input.justTouched()) {
-                jogo.setScreen(new TelaSelecao(jogo));
+            if (Gdx.input.isKeyJustPressed(Input.Keys.ENTER)) {
+                revanche();
+            } else if (Gdx.input.justTouched()) {
+                if (dentro(mouse.x, mouse.y, REVANCHE_X, FIM_Y, BOTAO_L, BOTAO_A)) revanche();
+                else if (dentro(mouse.x, mouse.y, RECONSTRUIR_X, FIM_Y, BOTAO_L, BOTAO_A)) reconstruirDeck();
             }
             return;
         }
@@ -124,7 +186,7 @@ public class TelaPartida extends TelaBase {
             espera += delta;
             if (espera >= ESPERA_IA) {
                 IA.Escolha escolha = ia.escolher(partida);
-                iniciarAnimacao(partida.jogar(escolha.carta, escolha.espaco, escolha.rotacao));
+                jogarComAnimacao(escolha.carta, escolha.espaco, escolha.rotacao);
                 espera = 0;
             }
             return;
@@ -140,67 +202,126 @@ public class TelaPartida extends TelaBase {
         if (Gdx.input.isKeyJustPressed(Input.Keys.Q) || Gdx.input.isKeyJustPressed(Input.Keys.LEFT)) {
             girar(2);
         }
-        if (Gdx.input.isKeyJustPressed(Input.Keys.U)) {
-            desfazer();
-            return;
-        }
         if (!Gdx.input.isButtonJustPressed(Input.Buttons.LEFT)) return;
 
-        if (podeDesfazer() && dentro(mouse.x, mouse.y, BTN_X, BTN_Y, BTN_W, BTN_H)) {
-            desfazer();
+        Carta clicada = cartaDoJogadorSob(mouse.x, mouse.y);
+        if (clicada != null) {
+            selecionada = clicada == selecionada ? null : clicada;
+            rotacao = 0;
             return;
-        }
-        // a última carta da mão está por cima das outras, então é testada primeiro
-        ListaEncadeada<Carta> mao = partida.mao(Dono.JOGADOR);
-        for (int i = mao.tamanho() - 1; i >= 0; i--) {
-            Carta carta = mao.obter(i);
-            if (triMao(Dono.JOGADOR, i, carta).contem(mouse.x, mouse.y)) {
-                selecionada = carta == selecionada ? null : carta;
-                rotacao = 0;
-                return;
-            }
         }
         int alvo = espacoVazioSob(mouse.x, mouse.y);
         if (selecionada != null && alvo >= 0) {
-            iniciarAnimacao(partida.jogar(selecionada, alvo, rotacao));
+            jogarComAnimacao(selecionada, alvo, rotacao);
             selecionada = null;
             rotacao = 0;
             espera = 0;
         }
     }
 
-    /** Coloca os espaços capturados na fila: eles continuam com a cor antiga até a vez de cada um. */
-    private void iniciarAnimacao(Jogada jogada) {
-        donoDaCaptura = jogada.dono;
-        for (int espaco : jogada.capturados) {
-            capturasPendentes.enfileirar(espaco);   // O(1): entra no fim da fila
-            aindaNaoVirou[espaco] = true;
+    /** Nova partida com o mesmo deck (o adversário recebe cartas novas e a vez é sorteada de novo). */
+    private void revanche() {
+        jogo.setScreen(new TelaPartida(jogo, deck));
+    }
+
+    /** Volta à escolha de cartas com o deck desta partida já selecionado. */
+    private void reconstruirDeck() {
+        jogo.setScreen(new TelaSelecao(jogo, deck));
+    }
+
+    /** Menu de pausa: Voltar ao Jogo, Configurações (volta para cá) e Voltar ao Menu (abandona a partida) e Sair do Jogo. */
+    private void atualizarPausa() {
+        if (!Gdx.input.justTouched()) return;
+        if (dentro(mouse.x, mouse.y, PAUSA_X, PAUSA_VOLTAR_Y, BOTAO_L, BOTAO_A)) {
+            pausada = false;
+        } else if (dentro(mouse.x, mouse.y, PAUSA_X, PAUSA_CONFIG_Y, BOTAO_L, BOTAO_A)) {
+            jogo.setScreen(new TelaConfiguracoes(jogo, this));
+        } else if (dentro(mouse.x, mouse.y, PAUSA_X, PAUSA_MENU_Y, BOTAO_L, BOTAO_A)) {
+            jogo.setScreen(new TelaMenu(jogo));
+        } else if (dentro(mouse.x, mouse.y, PAUSA_X, PAUSA_SAIR_Y, BOTAO_L, BOTAO_A)) {
+            Gdx.app.exit();
         }
-        relogioCaptura = 0;
     }
 
-    /** A cada intervalo, tira a próxima carta da frente da fila e a vira. Bloqueia o jogo enquanto roda. */
-    private void animarCapturas(float delta) {
-        relogioCaptura += delta;
-        if (relogioCaptura < INTERVALO_CAPTURA) return;
-        relogioCaptura = 0;
-        if (capturasPendentes.estaVazia()) {
-            ultimaVirada = -1;                       // fim: tira o destaque da última carta
-            return;
+    /** Joga no modelo e prepara as animações: o voo da carta e a fila de capturas a virar. */
+    private void jogarComAnimacao(Carta carta, int espaco, int rot) {
+        Dono dono = partida.turno();
+        vooOrigem = triMao(dono, indiceNaMao(dono, carta), carta); // posição na mão ANTES de sair dela
+        Jogada jogada = partida.jogar(carta, espaco, rot);
+        if (jogo.config.isModoDesempenho()) return; // modo de desempenho: sem animações, a jogada já aparece pronta
+
+        vooCarta = carta;
+        vooDono = dono;
+        vooRotacao = rot;
+        vooEspaco = espaco;
+        vooTempo = 0;
+
+        for (int perdido : jogada.enfraquecidos) perdasPendentes.adicionarFim(perdido);
+
+        donoDaCaptura = dono;
+        for (int capturado : jogada.capturados) {
+            capturasPendentes.enfileirar(capturado);   // O(1): entra no fim da fila
+            aindaNaoVirou[capturado] = true;           // continua com a cor antiga até a vez dele
         }
-        ultimaVirada = capturasPendentes.desenfileirar(); // O(1): sai da frente da fila
-        aindaNaoVirou[ultimaVirada] = false;
     }
 
-    private boolean podeDesfazer() {
-        return partida.turno() == Dono.JOGADOR && partida.podeDesfazer() && !partida.terminou();
+    private int indiceNaMao(Dono dono, Carta carta) {
+        ListaEncadeada<Carta> mao = partida.mao(dono);
+        for (int i = 0; i < mao.tamanho(); i++) {
+            if (mao.obter(i) == carta) return i;
+        }
+        throw new IllegalArgumentException("carta não está na mão");
     }
 
-    private void desfazer() {
-        if (!podeDesfazer()) return;
-        partida.desfazerRodada();
-        selecionada = null;
-        rotacao = 0;
+    /**
+     * Avança as animações em ordem: primeiro o voo, depois as viradas (uma carta por vez, tirada da
+     * frente da fila). Devolve true enquanto alguma estiver rodando.
+     */
+    private boolean animar(float delta) {
+        if (vooEspaco >= 0) {
+            vooTempo += delta;
+            if (vooTempo >= DURACAO_VOO) vooEspaco = -1;
+            return true;
+        }
+        if (viradaEspaco >= 0) {
+            viradaTempo += delta;
+            if (viradaTempo >= DURACAO_VIRADA / 2) aindaNaoVirou[viradaEspaco] = false; // meio da virada: troca a cor
+            if (viradaTempo >= DURACAO_VIRADA) viradaEspaco = -1;
+            return true;
+        }
+        if (!capturasPendentes.estaVazia()) {
+            viradaEspaco = capturasPendentes.desenfileirar(); // O(1): sai da frente da fila
+            viradaTempo = 0;
+            return true;
+        }
+        for (int espaco : perdasPendentes) perdas.adicionarFim(new Perda(espaco)); // agora o "-1" pode aparecer
+        perdasPendentes.limpar();
+        return false;
+    }
+
+    /** Avança o tempo dos "-1" e tira os que já sumiram (os mais antigos estão sempre na frente da lista). */
+    private void atualizarPerdas(float delta) {
+        for (Perda perda : perdas) perda.tempo += delta;
+        while (!perdas.estaVazia() && perdas.primeiro().tempo >= DURACAO_PERDA) perdas.removerPrimeiro();
+    }
+
+    /**
+     * Cada carta da mão do jogador caminha suavemente até o seu avanço-alvo: o maior se estiver escolhida,
+     * o menor se o mouse estiver em cima (só na vez do jogador), zero nos outros casos.
+     */
+    private void atualizarSalto(float delta) {
+        boolean vezDoJogador = partida.turno() == Dono.JOGADOR && !partida.terminou();
+        cartaSobMouse = vezDoJogador ? cartaDoJogadorSob(mouse.x, mouse.y) : null;
+        for (Carta carta : partida.mao(Dono.JOGADOR)) {
+            float alvo = carta == selecionada ? SALTO_SELECIONADA : carta == cartaSobMouse ? SALTO_HOVER : 0f;
+            float atual = saltos.getOrDefault(carta, 0f);
+            if (jogo.config.isModoDesempenho()) {
+                atual = alvo; // sem animação: sobe e desce de uma vez
+            } else {
+                atual += (alvo - atual) * Math.min(1f, delta * VELOCIDADE_SALTO);
+            }
+            saltos.put(carta, atual);
+        }
     }
 
     private int espacoVazioSob(float x, float y) {
@@ -220,47 +341,104 @@ public class TelaPartida extends TelaBase {
         int hover = partida.turno() == Dono.JOGADOR && selecionada != null && !partida.terminou()
                 ? espacoVazioSob(mouse.x, mouse.y) : -1;
         ListaEncadeada<Integer> alvos = hover >= 0
-                ? tab.simular(hover, selecionada, rotacao, Dono.JOGADOR) : new ListaEncadeada<>();
-
-        jogo.formas.begin(ShapeType.Filled);
-        jogo.formas.setColor(podeDesfazer() ? Cores.BOTAO : Cores.BOTAO_OFF);
-        jogo.formas.rect(BTN_X, BTN_Y, BTN_W, BTN_H);
-        jogo.formas.end();
+                ? tab.simular(hover, selecionada, rotacao, Dono.JOGADOR) : SEM_ALVOS;
 
         for (int e = 0; e < Tabuleiro.ESPACOS; e++) {
             Tabuleiro.Casa casa = tab.casa(e);
-            if (casa == null) {
-                desenharEspacoVazio(espacos[e]);
+            if (casa == null || e == vooEspaco) {
+                desenharEspacoVazio(espacos[e]);   // durante o voo, o espaço ainda aparece vazio
+            } else if (e == viradaEspaco) {
+                desenharCartaVirando(e, casa);
             } else {
                 Dono donoVisivel = aindaNaoVirou[e] ? donoDaCaptura.oposto() : casa.dono();
-                desenharCarta(espacos[e], Cores.doDono(donoVisivel), Cores.BORDA, casa.carta, casa.rotacao, 1f, 1.6f);
+                Color borda = casa.carta.estaEnvenenada() ? Cores.VENENO : Cores.BORDA; // borda verde = envenenada
+                desenharCarta(espacos[e], Cores.doDono(donoVisivel), borda, casa.carta, casa.rotacao, 1f, 1.6f);
             }
         }
         if (hover >= 0) {
             desenharCarta(espacos[hover], Cores.FANTASMA, Cores.BORDA, selecionada, rotacao, 0.6f, 1.6f);
         }
-        if (ultimaVirada >= 0) destacar(espacos[ultimaVirada], Cores.DESTAQUE);
         for (int alvo : alvos) destacar(espacos[alvo], Cores.DESTAQUE);
 
         for (Dono dono : Dono.values()) desenharMao(dono);
+        if (vooEspaco >= 0) desenharCartaVoando(); // por cima das mãos
+        if (partida.terminou() && vooEspaco < 0 && viradaEspaco < 0 && capturasPendentes.estaVazia()) {
+            desenharBotao("Revanche", REVANCHE_X, FIM_Y, true);
+            desenharBotao("Reconstruir Deck", RECONSTRUIR_X, FIM_Y, true);
+        }
 
         jogo.lote.begin();
+        for (Perda perda : perdas) desenharPerda(perda);
         texto("VOCÊ", 140, 700, 1.3f, Cores.JOGADOR, true);
-        texto("ADVERSÁRIO", 1140, 700, 1.3f, Cores.ADVERSARIO, true);
+        texto("ADVERSÁRIO", 1140, 700, 1.3f, Cores.adversario(), true);
         texto(cabecalho(), 640, 695, 1.5f, Cores.BORDA, true);
         texto("Você " + tab.contar(Dono.JOGADOR) + "  x  " + tab.contar(Dono.ADVERSARIO) + " Adversário",
                 640, 660, 1.3f, Cores.BORDA, true);
-        texto("Desfazer (U)", BTN_X + BTN_W / 2, BTN_Y + BTN_H / 2, 1.2f, Color.WHITE, true);
-        texto("Girar: botão direito / roda / Q e E      Menu: Esc", 640, 15, 1f, Cores.BORDA, true);
+        texto("Girar: botão direito / roda / Q e E      Pausa: Esc", 640, 15, 1f, Cores.BORDA, true);
         jogo.lote.end();
+        if (pausada) desenharPausa();
+        else desenharDica();
     }
 
-    /** Desenha a mão de cima para baixo; a carta selecionada vai por último, por cima das outras. */
+    /** Véu escuro sobre a partida, com o título e os três botões da pausa. */
+    private void desenharPausa() {
+        jogo.formas.begin(ShapeType.Filled);
+        jogo.formas.setColor(Cores.VEU);
+        jogo.formas.rect(0, 0, LARGURA, ALTURA);
+        jogo.formas.end();
+
+        jogo.lote.begin();
+        texto("PAUSADO", LARGURA / 2, 520, 2.4f, Color.WHITE, true);
+        jogo.lote.end();
+
+        desenharBotao("Voltar ao Jogo", PAUSA_X, PAUSA_VOLTAR_Y, true);
+        desenharBotao("Configurações", PAUSA_X, PAUSA_CONFIG_Y, true);
+        desenharBotao("Voltar ao Menu", PAUSA_X, PAUSA_MENU_Y, true);
+        desenharBotao("Sair do Jogo", PAUSA_X, PAUSA_SAIR_Y, true);
+    }
+
+    /** O "-1" nasce no alto da carta, sobe e vai ficando transparente até sumir. Dentro do lote. */
+    private void desenharPerda(Perda perda) {
+        float progresso = Math.min(1f, perda.tempo / DURACAO_PERDA);
+        Triangulo carta = espacos[perda.espaco];
+        float topo = Math.max(carta.v[1], Math.max(carta.v[3], carta.v[5]));
+        corPerda.set(Cores.perda());
+        corPerda.a = 1f - progresso;
+        textoComContorno(TEXTO_PERDA, carta.centroX(), topo + 14f + SUBIDA_PERDA * suavizarSaida(progresso), 2f, corPerda);
+    }
+
+    /** A carta vai se fechando (largura 1 -> 0), troca de cor no meio e abre de novo (0 -> 1). */
+    private void desenharCartaVirando(int espaco, Tabuleiro.Casa casa) {
+        float progresso = viradaTempo / DURACAO_VIRADA;
+        boolean segundaMetade = progresso >= 0.5f;
+        float largura = segundaMetade ? 2 * progresso - 1 : 1 - 2 * progresso;
+        Dono dono = segundaMetade ? casa.dono() : donoDaCaptura.oposto();
+        Triangulo triangulo = espacos[espaco].achatado(Math.max(largura, 0.05f));
+        desenharCarta(triangulo, Cores.doDono(dono), Cores.DESTAQUE, casa.carta, casa.rotacao, 1f, 1.6f);
+    }
+
+    /** A carta sai da posição que tinha na mão e desliza até o espaço, freando ao chegar. */
+    private void desenharCartaVoando() {
+        float restante = 1f - suavizarSaida(Math.min(1f, vooTempo / DURACAO_VOO));
+        Triangulo destino = espacos[vooEspaco];
+        Triangulo triangulo = destino.deslocado((vooOrigem.centroX() - destino.centroX()) * restante,
+                (vooOrigem.centroY() - destino.centroY()) * restante);
+        desenharCarta(triangulo, Cores.doDono(vooDono), Cores.BORDA, vooCarta, vooRotacao, 1f, 1.6f);
+    }
+
+    /**
+     * Desenha a mão de cima para baixo em três camadas: as comuns, depois a que está sob o mouse e por último a
+     * selecionada, para a que sobe ficar sempre por cima das outras.
+     */
     private void desenharMao(Dono dono) {
         ListaEncadeada<Carta> mao = partida.mao(dono);
         for (int i = 0; i < mao.tamanho(); i++) {
             Carta carta = mao.obter(i);
-            if (carta != selecionada) desenharCartaDaMao(dono, i, carta);
+            if (carta != selecionada && carta != cartaSobMouse) desenharCartaDaMao(dono, i, carta);
+        }
+        for (int i = 0; i < mao.tamanho(); i++) {
+            Carta carta = mao.obter(i);
+            if (carta == cartaSobMouse && carta != selecionada) desenharCartaDaMao(dono, i, carta);
         }
         for (int i = 0; i < mao.tamanho(); i++) {
             Carta carta = mao.obter(i);
@@ -278,7 +456,7 @@ public class TelaPartida extends TelaBase {
         if (partida.terminou()) {
             Dono vencedor = partida.vencedor();
             String resultado = vencedor == null ? "EMPATE" : vencedor == Dono.JOGADOR ? "VITÓRIA!" : "DERROTA";
-            return resultado + "  (Enter para voltar)";
+            return resultado + "  (Enter: revanche)";
         }
         if (partida.turno() == Dono.ADVERSARIO) return "Adversário pensando...";
         return selecionada == null ? "Sua vez: escolha uma carta"

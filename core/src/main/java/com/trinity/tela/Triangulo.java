@@ -1,6 +1,5 @@
 package com.trinity.tela;
 
-import com.trinity.modelo.Carta;
 import com.trinity.modelo.Tabuleiro;
 
 /** Geometria de um triângulo equilátero na tela (vértices e pontos dos lados). */
@@ -40,9 +39,24 @@ final class Triangulo {
         return Tabuleiro.apontaParaCima(espaco) ? cima(x, y, lado) : baixo(x, y, lado);
     }
 
-    /** Valores visíveis de uma carta em cada lado do espaço, dada a rotação. */
-    static int[] valores(Carta carta, int rotacao) {
-        return new int[]{carta.getLado(0, rotacao), carta.getLado(1, rotacao), carta.getLado(2, rotacao)};
+    /** Cópia com a largura multiplicada por {@code fatorX} em torno do centro (usada na virada da carta). */
+    Triangulo achatado(float fatorX) {
+        return transformado(fatorX, 0f, 0f);
+    }
+
+    /** Cópia movida por (dx, dy) (usada no voo da carta). */
+    Triangulo deslocado(float dx, float dy) {
+        return transformado(1f, dx, dy);
+    }
+
+    private Triangulo transformado(float fatorX, float dx, float dy) {
+        float cx = centroX();
+        float[] novo = new float[6];
+        for (int i = 0; i < 3; i++) {
+            novo[i * 2] = cx + (v[i * 2] - cx) * fatorX + dx;
+            novo[i * 2 + 1] = v[i * 2 + 1] + dy;
+        }
+        return new Triangulo(paraCima, novo);
     }
 
     float largura() {
@@ -59,6 +73,11 @@ final class Triangulo {
 
     /** Ponto no meio do lado, puxado em direção ao centro (0 = na borda, 1 = no centro). */
     float[] rotulo(int lado, float puxar) {
+        return rotulo(lado, puxar, 0f);
+    }
+
+    /** Igual ao anterior, mas andando {@code aoLongo} unidades pela borda do lado (para ao lado do número). */
+    float[] rotulo(int lado, float puxar, float aoLongo) {
         // a e b = índices dos dois vértices que formam o lado (a convenção dos lados está em Tabuleiro)
         int a, b;
         if (paraCima) {
@@ -70,7 +89,11 @@ final class Triangulo {
         }
         float mx = (v[a * 2] + v[b * 2]) / 2;
         float my = (v[a * 2 + 1] + v[b * 2 + 1]) / 2;
-        return new float[]{mx + (centroX() - mx) * puxar, my + (centroY() - my) * puxar};
+        float dx = v[b * 2] - v[a * 2];
+        float dy = v[b * 2 + 1] - v[a * 2 + 1];
+        float tamanho = (float) Math.sqrt(dx * dx + dy * dy);
+        return new float[]{mx + (centroX() - mx) * puxar + dx / tamanho * aoLongo,
+                my + (centroY() - my) * puxar + dy / tamanho * aoLongo};
     }
 
     /** O ponto está dentro do triângulo? (testa de que lado de cada aresta o ponto fica) */

@@ -10,7 +10,7 @@ Regra de ouro: uma estrutura por vez, ~30 segundos cada. Mostrar o arquivo e diz
 | Generic | `ListaEncadeada<T>`, `Pilha<T>`, `Fila<T>`, `Busca`, `Ordenacao` | "Escrevi uma vez e serve para qualquer tipo: cartas, inteiros, etc." |
 | Lista encadeada | Mãos dos jogadores, catálogo, lista de capturados | "Cada nó aponta para o próximo; inserir no fim e remover são operações simples." |
 | Fila | `TelaPartida` (animação de captura) | "As capturas entram na fila e viram uma de cada vez, na ordem; entrar e sair é O(1)." |
-| Pilha | `Partida` (histórico de jogadas, usado no desfazer). **Some se o desfazer for removido.** | "A última jogada é a primeira a ser desfeita (LIFO)." |
+| Pilha | `Pilha<T>` existe e tem teste, mas **não é usada no jogo** (o desfazer foi removido). Basta a Fila. | "Se perguntarem: pilha é LIFO; implementei, mas o jogo usa a fila." |
 | Busca | `CatalogoCartas`: binária por id, sequencial por nome | "Catálogo ordenado por id, então a binária é O(log n); por nome precisa ser sequencial, O(n)." |
 | Ordenação | `Ordenacao` (merge sort), usada na tela de seleção | "Merge sort divide ao meio e junta ordenado, O(n log n)." |
 | Arquivos | Lê `assets/dados/cartas.csv`; lê e grava `save/placar.txt` | "As cartas vêm de um arquivo, então dá para criar novas sem mexer no código." |
