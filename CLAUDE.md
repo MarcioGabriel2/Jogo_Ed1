@@ -42,12 +42,16 @@ Qualidade do jogo · Vetor/Matriz · Generic · Arquivos · Pilha ou Fila · Lis
   (provisório). Mouse sobre o indicador mostra a dica (`TelaBase.desenharDica`).
 - Cada lado tem **modificador**; valor atual = original + modificador, entre 1 e 10, e é ele que vale nos duelos (`Carta.getLado`).
   `Carta.copia()` leva só a habilidade.
-- **Veneno**: coluna opcional `veneno` do CSV (nº do lado 1-3). Hoje só o Escorpião (lado 1). Quando o lado venenoso ataca (capturando ou não),
+- **Veneno**: coluna opcional `veneno` do CSV (nº do lado 1-3). Hoje: Escorpião (lado 1 = direita) e Serpente (lado 3 = esquerda). Quando o lado venenoso ataca (capturando ou não),
   a carta atacada fica envenenada por 3 turnos (1 turno = 1 jogada de qualquer jogador, aplicado DEPOIS da jogada: `Partida.jogar` ->
   `Tabuleiro.aplicarEfeitos`). Não age na jogada em que foi aplicado; perde 1 ponto nos 3 lados na jogada seguinte e em mais 2 (total -3).
   Lado com estrela (10 original) resiste: perde só 1 ponto, no 3º turno. Carta envenenada tem borda verde.
 - **Cor dos números** (`Cores.doModificador`): branco = original; cada ponto perdido fica mais avermelhado até -4; cada ganho, mais esverdeado até +4.
   Modo daltônico: laranja/azul-céu (Okabe-Ito).
+- **Ordem dos lados no CSV** (carta em pé): lado1 = direita, lado2 = base, lado3 = esquerda. O usuário passa os valores na ordem VISUAL
+  esquerda-base-direita, então ao copiar para o CSV inverte-se a ordem.
+- **Tóxico** (habilidade do Hoverzul, `toxico` no CSV): quem atacar a carta (encostar nela ao ser jogado, capturando ou não) fica
+  envenenado por 3 turnos (`Tabuleiro.envenenarSeAtacarToxica`).
 - **Espectral** (habilidade do Fantasma, coluna `habilidade` do CSV): depois de jogada (e de atacar) a carta fica **intangível** na jogada
   seguinte: não é atacada, capturada nem sofre efeitos. Não altera números. Aparece translúcida.
 - "-1" vermelho sobe e some sobre a carta que perde pontos (`Jogada.enfraquecidos` -> `TelaPartida`).
@@ -92,7 +96,8 @@ Qualidade do jogo · Vetor/Matriz · Generic · Arquivos · Pilha ou Fila · Lis
 - Retratos: arquivo começa com o id da carta (`03_goblin.png`); `importar_arte.bat` valida 32x32 e copia. Sem PNG = triângulo colorido (fallback).
 - Paleta **ENDESGA 32**: azul = jogador `#0099db`, vermelho = adversário `#e43b44`, destaque `#fee761`, contorno `#181425`,
   pergaminho `#ead4aa`. Evitar azul/vermelho puros nos bichos.
-- Apps do usuário: Lospec Pixel Editor e Pixilart. Tema dos retratos: **insetos** (aranha 01 e barata 02 são de TESTE; Escorpião 07 e Fantasma existem).
+- Apps do usuário: Lospec Pixel Editor e Pixilart. Plano: **5 mundos** de cartas. 1º insetos; 2º floresta (animais terrestres e aquáticos); 3º castelo assombrado / criaturas do vazio (serpente roxa etc.); 4º e 5º a definir.
+  O usuário pulou algumas fases e desenha fora de ordem, por isso há ids vagos. Hoje: 12 cartas com arte (ids 1-9, 11, 12, 13); ids 10 e 14-20 são provisórios, sem retrato.
 - Guias em `arte\modelo\`: `guia_carta_80x70.png`, `guia_retrato_32x32.png`; `*_so_para_ver.png` são só visualização.
 
 ## Pendências
@@ -102,7 +107,8 @@ Qualidade do jogo · Vetor/Matriz · Generic · Arquivos · Pilha ou Fila · Lis
    ou voltar ao método de janela sem bordas, mas aplicando tudo num único passo.
 1. Moldura: quando o usuário exportar o PNG 80x70 (azul/vermelha), desenhar por cima do retrato e revisar posição dos números.
 2. Aplicar a paleta ENDESGA 32 em `tela/Cores.java` (oferecido, aguardando resposta).
-3. Renomear cartas conforme o tema insetos e ajustar valores (aguardando o usuário).
+3. Nomes/valores das 12 cartas com arte JÁ atualizados. As provisórias (10, 14-20) ficam como estão: o usuário vai preenchendo os ids vagos com a arte dos mundos.
+3b. **Criar habilidade/poder para a Aranha (01) e a Serpente Roxa (12)** — o usuário pediu para deixar anotado.
 4. Migrar de fato para 640x360 + fonte pixelada; fundo/botões/cursor em pixel art.
 5. Sons, dificuldade da IA, fases/cartas ganhas, 2 jogadores.
 6. Possível `CREDITOS.txt` para assets de terceiros (CC-BY). Fonte Poppins (OFL) está em `assets\fontes`.

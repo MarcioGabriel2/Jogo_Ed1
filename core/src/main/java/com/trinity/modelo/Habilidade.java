@@ -7,7 +7,10 @@ package com.trinity.modelo;
 public enum Habilidade {
 
     ESPECTRAL("Espectral", "Depois de ser jogada, essa carta ficará intangível por um turno, "
-            + "o que significa que ela não poderá ser capturada nesse turno");
+            + "o que significa que ela não poderá ser capturada nesse turno"),
+
+    TOXICO("Tóxico", "Qualquer criatura que atacar essa será envenenada por "
+            + Carta.TURNOS_DE_VENENO + " turnos");
 
     private final String nome;
     private final String descricao;

@@ -233,6 +233,11 @@ public class Carta {
         return habilidade;
     }
 
+    /** Esta carta tem a habilidade TÓXICO? (quem a atacar fica envenenado) */
+    public boolean ehToxica() {
+        return habilidade == Habilidade.TOXICO;
+    }
+
     public boolean estaIntangivel() {
         return intangivel;
     }

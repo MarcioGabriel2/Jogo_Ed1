@@ -305,6 +305,48 @@ class JogoTest {
         assertNull(catalogo().buscarPorNome("Aranha").getHabilidade());
     }
 
+    // ------------------------------------------------------------- habilidade tóxico
+
+    @Test
+    void atacarCartaToxicaEnvenenaOAtacante() {
+        Tabuleiro t = new Tabuleiro();
+        t.jogar(0, new Carta(1, "T", 1, 1, 1, Carta.SEM_VENENO, Habilidade.TOXICO), 0, Dono.ADVERSARIO);
+        Carta atacante = new Carta(2, "A", 9, 9, 9);
+        t.jogar(2, atacante, 0, Dono.JOGADOR);          // captura a tóxica, mas ataca e fica envenenada
+        assertTrue(atacante.estaEnvenenada());
+    }
+
+    @Test
+    void cartaQueNaoEncostaNaToxicaNaoEhEnvenenada() {
+        Tabuleiro t = new Tabuleiro();
+        t.jogar(0, new Carta(1, "T", 1, 1, 1, Carta.SEM_VENENO, Habilidade.TOXICO), 0, Dono.ADVERSARIO);
+        Carta longe = new Carta(2, "A", 9, 9, 9);
+        t.jogar(8, longe, 0, Dono.JOGADOR);
+        assertFalse(longe.estaEnvenenada());
+    }
+
+    @Test
+    void cartaToxicaDoMesmoDonoNaoEnvenena() {
+        Tabuleiro t = new Tabuleiro();
+        t.jogar(0, new Carta(1, "T", 1, 1, 1, Carta.SEM_VENENO, Habilidade.TOXICO), 0, Dono.JOGADOR);
+        Carta aliada = new Carta(2, "A", 9, 9, 9);
+        t.jogar(2, aliada, 0, Dono.JOGADOR);
+        assertFalse(aliada.estaEnvenenada());
+    }
+
+    @Test
+    void hoverzulDoCatalogoEhToxico() {
+        assertTrue(catalogo().buscarPorNome("Hoverzul").ehToxica());
+        assertFalse(catalogo().buscarPorNome("Fantasma").ehToxica());
+    }
+
+    @Test
+    void serpenteDoCatalogoTemVenenoNoTerceiroLado() {
+        Carta serpente = catalogo().buscarPorNome("Serpente");
+        assertTrue(serpente.venenoNoLado(2));
+        assertFalse(catalogo().buscarPorNome("Serpente Roxa").temVeneno());
+    }
+
     @Test
     void catalogoBuscaEOrdena() {
         CatalogoCartas cat = catalogo();

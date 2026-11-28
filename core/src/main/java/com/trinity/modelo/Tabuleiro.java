@@ -136,6 +136,19 @@ public class Tabuleiro {
     }
 
     /**
+     * Habilidade TÓXICO: se a carta que está sendo jogada encosta em uma carta tóxica inimiga, ela ataca
+     * essa carta e por isso fica envenenada (mesmo que não a capture).
+     */
+    private void envenenarSeAtacarToxica(int espaco, Carta atacante, Dono dono) {
+        for (int lado = 0; lado < Carta.LADOS; lado++) {
+            int viz = VIZINHO[espaco][lado];
+            if (ehInimigo(viz, dono) && casas[viz].carta.ehToxica()) {
+                atacante.envenenar();
+            }
+        }
+    }
+
+    /**
      * Fim de uma jogada: faz os efeitos (veneno) agirem e atualiza as habilidades (intangibilidade) em todas as
      * cartas do tabuleiro. Devolve os espaços cujas cartas PERDERAM pontos (para a tela mostrar o "-1").
      */
@@ -154,6 +167,7 @@ public class Tabuleiro {
         if (casas[espaco] != null) throw new IllegalStateException("espaço ocupado: " + espaco);
         ListaEncadeada<Integer> capturados = simular(espaco, carta, rotacao, dono);
         envenenarVizinhos(espaco, carta, rotacao, dono); // antes de colocar: só vizinhos inimigos
+        envenenarSeAtacarToxica(espaco, carta, dono);    // antes da captura: a carta tóxica ainda é inimiga
         casas[espaco] = new Casa(carta, rotacao);
         carta.setDono(dono);
         for (int viz : capturados) casas[viz].carta.setDono(dono);
