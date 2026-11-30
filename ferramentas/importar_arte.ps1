@@ -45,10 +45,20 @@ foreach ($arq in Get-ChildItem $origem -Filter *.png) {
 $interface = @{ "Fundo_Menu.png" = "fundo_menu.png"; "Botao_124X24.png" = "botao.png"; "Engrenagem.png" = "engrenagem.png"; "Tela_Cheia.png" = "tela_cheia.png"; "Fechar.png" = "fechar.png"; "Sair.png" = "sair.png" }
 $destinoInterface = Join-Path $raiz "assets\interface"
 New-Item -ItemType Directory -Force $destinoInterface | Out-Null
+# Se o arquivo de assets estiver DIFERENTE do modelo, ele é guardado em arte\modelo\_substituidos antes de ser
+# sobrescrito (acontece quando a arte nova foi salva direto em assets e o modelo ficou para trás; assim dá para
+# recuperar). Arquivos iguais não geram cópia.
+$backupInterface = Join-Path $raiz "arte\modelo\_substituidos"
 foreach ($origemInterface in $interface.Keys) {
     $arquivo = Join-Path $raiz "arte\modelo\$origemInterface"
     if (Test-Path $arquivo) {
-        Copy-Item $arquivo (Join-Path $destinoInterface $interface[$origemInterface]) -Force
+        $destinoDoArquivo = Join-Path $destinoInterface $interface[$origemInterface]
+        if ((Test-Path $destinoDoArquivo) -and ((Get-FileHash $arquivo).Hash -ne (Get-FileHash $destinoDoArquivo).Hash)) {
+            New-Item -ItemType Directory -Force $backupInterface | Out-Null
+            Copy-Item $destinoDoArquivo (Join-Path $backupInterface $interface[$origemInterface]) -Force
+            Write-Host ("GUARDADO  interface\{0} era diferente do modelo; copia em arte\modelo\_substituidos" -f $interface[$origemInterface]) -ForegroundColor Yellow
+        }
+        Copy-Item $arquivo $destinoDoArquivo -Force
         Write-Host ("OK        {0}  ->  interface\{1}" -f $origemInterface, $interface[$origemInterface]) -ForegroundColor Green
     }
 }

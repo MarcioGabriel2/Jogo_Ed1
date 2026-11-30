@@ -2,7 +2,7 @@
 # ORDEM DOS LADOS (carta em pé): lado1 = direita, lado2 = base, lado3 = esquerda (sentido horário).
 # veneno (opcional): número do lado (1, 2 ou 3) que envenena quando ataca; vazio = sem veneno
 # habilidade (opcional): passiva da carta inteira (espectral ou toxico); vazio = sem habilidade
-# Os retratos ficam em assets/cartas/retratos/NN.png (NN = id). Ids sem arte ainda (10 e 14 a 20) são provisórios.
+# Os retratos ficam em assets/cartas/retratos/NN.png (NN = id). O catálogo termina no id 15; os próximos ids ficam livres para cartas novas.
 1;Aranha;1;5;1
 2;Barata;3;4;2
 3;Besouro Hércules;5;2;5
@@ -12,14 +12,9 @@
 7;Raposa;7;5;3
 8;Hoverzul;5;5;5;;toxico
 9;ListraPeixe;7;2;4
-10;Golem;8;3;3
+10;Estrela;8;3;3
 11;Vespa;4;9;1
 12;Serpente Roxa;5;6;8
 13;Fantasma;6;5;6;;espectral
-14;Ninja;9;2;6
-15;Dragaozinho;8;6;4
-16;Mago;6;7;5
-17;Anjo;9;5;5
-18;Demonio;9;7;3
-19;Rainha;8;8;6
-20;Estrela;10;6;7
+14;Pedra;9;2;6
+15;CriaturaAmarela;8;6;4

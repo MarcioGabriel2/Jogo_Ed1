@@ -350,10 +350,10 @@ class JogoTest {
     @Test
     void catalogoBuscaEOrdena() {
         CatalogoCartas cat = catalogo();
-        assertEquals(20, cat.tamanho());
-        assertEquals("Golem", cat.buscarPorId(10).getNome());
+        assertEquals(15, cat.tamanho());
+        assertEquals("Estrela", cat.buscarPorId(10).getNome());
         assertNull(cat.buscarPorId(999));
-        assertEquals(20, cat.buscarPorNome("estrela").getId());
+        assertEquals(14, cat.buscarPorNome("pedra").getId());
         ListaEncadeada<Carta> porSoma = cat.ordenadas(Comparator.comparingInt(Carta::soma));
         for (int i = 1; i < porSoma.tamanho(); i++) {
             assertTrue(porSoma.obter(i - 1).soma() <= porSoma.obter(i).soma());
@@ -370,7 +370,7 @@ class JogoTest {
                 assertNotEquals(sorteadas.obter(i).getId(), sorteadas.obter(j).getId());
             }
         }
-        assertEquals(20, cat.tamanho()); // o catálogo não perde cartas
+        assertEquals(15, cat.tamanho()); // o catálogo não perde cartas
     }
 
     private static CatalogoCartas catalogo() {
