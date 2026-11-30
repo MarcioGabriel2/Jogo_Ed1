@@ -14,11 +14,12 @@ import java.util.Comparator;
 import java.util.Random;
 
 /**
- * Todas as cartas do jogo.
+ * Guarda todas as cartas do jogo.
  *
- * <p>ARQUIVOS: as cartas vêm do CSV {@code assets/dados/cartas.csv} (formato {@code id;nome;a;b;c;veneno;habilidade}).
- * <p>VETOR: depois de lidas (numa lista encadeada) e ordenadas por id com merge sort, ficam num
- * vetor, o que permite a BUSCA BINÁRIA por id. A busca por nome é SEQUENCIAL.
+ * <p>As cartas são lidas do arquivo {@code assets/dados/cartas.csv}, no formato
+ * {@code id;nome;a;b;c;veneno;habilidade}. Primeiro vão para uma lista encadeada, depois são
+ * ordenadas por id (merge sort) e passadas para um vetor. Com o vetor ordenado dá para usar
+ * busca binária no id. No nome não tem ordem, então a busca é sequencial.
  */
 public class CatalogoCartas {
 
@@ -28,7 +29,7 @@ public class CatalogoCartas {
         this.cartas = cartas;
     }
 
-    /** Lê linhas no formato id;nome;a;b;c;veneno;habilidade (as duas últimas colunas são opcionais). Linhas vazias e começadas por # são ignoradas. */
+    /** Lê o CSV linha por linha. As duas últimas colunas são opcionais; linhas vazias ou com # no começo são puladas. */
     public static CatalogoCartas carregar(Reader leitor) {
         ListaEncadeada<Carta> lista = new ListaEncadeada<>();
         try (BufferedReader br = new BufferedReader(leitor)) {
@@ -52,7 +53,7 @@ public class CatalogoCartas {
     }
 
     /**
-     * Sexta coluna (opcional): número do lado (1, 2 ou 3) que carrega veneno. Vazia ou 0 = sem veneno.
+     * Sexta coluna (opcional): qual lado (1, 2 ou 3) tem veneno. Vazia ou 0 quer dizer sem veneno.
      * Devolve o lado como índice (0 a 2) ou {@link Carta#SEM_VENENO}.
      */
     private static int lerLadoDoVeneno(String[] colunas) {
@@ -61,7 +62,7 @@ public class CatalogoCartas {
         return numero == 0 ? Carta.SEM_VENENO : numero - 1;
     }
 
-    /** Sétima coluna (opcional): nome da habilidade passiva (ex.: espectral). Vazia = sem habilidade. */
+    /** Sétima coluna (opcional): nome da habilidade da carta (ex.: espectral). Vazia = sem habilidade. */
     private static Habilidade lerHabilidade(String[] colunas) {
         if (colunas.length < 7 || colunas[6].trim().isEmpty()) return null;
         return Habilidade.deNome(colunas[6]);
@@ -75,13 +76,13 @@ public class CatalogoCartas {
         return cartas[indice];
     }
 
-    /** Busca binária (o vetor está ordenado por id). */
+    /** Acha a carta pelo id com busca binária (o vetor está ordenado por id). */
     public Carta buscarPorId(int id) {
         int i = Busca.binaria(cartas, id, Carta::getId, Integer::compare);
         return i < 0 ? null : cartas[i];
     }
 
-    /** Busca sequencial por nome, ignorando maiúsculas. */
+    /** Acha a carta pelo nome com busca sequencial, sem diferenciar maiúscula de minúscula. */
     public Carta buscarPorNome(String nome) {
         ListaEncadeada<Carta> todas = todas();
         int i = Busca.sequencial(todas, c -> c.getNome().equalsIgnoreCase(nome));
@@ -94,7 +95,7 @@ public class CatalogoCartas {
         return lista;
     }
 
-    /** Sorteia {@code quantidade} cartas distintas do catálogo (sem repetir). */
+    /** Sorteia {@code quantidade} cartas do catálogo, sem repetir nenhuma. */
     public ListaEncadeada<Carta> sortear(int quantidade, Random sorteio) {
         ListaEncadeada<Carta> disponiveis = todas();
         ListaEncadeada<Carta> sorteadas = new ListaEncadeada<>();
@@ -104,7 +105,7 @@ public class CatalogoCartas {
         return sorteadas;
     }
 
-    /** Cópia da lista de cartas ordenada por um critério (ex.: soma dos lados). */
+    /** Devolve uma cópia da lista ordenada pelo critério escolhido (ex.: soma dos lados). O catálogo original não muda. */
     public ListaEncadeada<Carta> ordenadas(Comparator<Carta> criterio) {
         ListaEncadeada<Carta> lista = todas();
         Ordenacao.mergeSort(lista, criterio);

@@ -11,6 +11,7 @@ import com.badlogic.gdx.graphics.g2d.freetype.FreeTypeFontGenerator;
 import com.badlogic.gdx.graphics.g2d.freetype.FreeTypeFontGenerator.FreeTypeFontParameter;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.badlogic.gdx.utils.IntMap;
+import com.trinity.dados.Audio;
 import com.trinity.dados.CatalogoCartas;
 import com.trinity.dados.Configuracoes;
 import com.trinity.dados.ModoDeTela;
@@ -36,6 +37,8 @@ public class TrinityGame extends Game {
     public CatalogoCartas catalogo;
     public Placar placar;
     public Configuracoes config;
+    /** Músicas e efeitos sonoros (um só para o jogo todo). */
+    public Audio audio;
 
     /** Controle da janela do sistema (entregue por quem abriu o jogo; o núcleo não conhece o Windows). */
     private final Janela janela;
@@ -61,6 +64,7 @@ public class TrinityGame extends Game {
         catalogo = CatalogoCartas.carregar(Gdx.files.internal("dados/cartas.csv").reader("UTF-8"));
         placar = Placar.carregar();
         config = Configuracoes.carregar();
+        audio = new Audio(config);
         aplicarConfiguracoes();
         if (config.getModoDeTela() != ModoDeTela.JANELA) janela.aplicar(config.getModoDeTela());
         setScreen(new TelaMenu(this));
@@ -73,9 +77,10 @@ public class TrinityGame extends Game {
         super.render();
     }
 
-    /** Aplica as opções que mudam o funcionamento do jogo: paleta de cores, limite de quadros por segundo e V-Sync. */
+    /** Aplica as opções que mudam o funcionamento do jogo: paleta de cores, volumes, limite de quadros por segundo e V-Sync. */
     public void aplicarConfiguracoes() {
         Cores.usarPaletaDaltonica(config.isModoDaltonico());
+        if (audio != null) audio.aplicarVolumes();
         int limite = config.getLimiteFps();
         Gdx.graphics.setForegroundFPS(limite); // 0 = sem limite
         Gdx.graphics.setVSync(limite != Configuracoes.FPS_ILIMITADO && limite <= FPS_MAXIMO_COM_VSYNC);
@@ -145,6 +150,7 @@ public class TrinityGame extends Game {
     @Override
     public void dispose() {
         super.dispose();
+        audio.dispose();
         formas.dispose();
         lote.dispose();
         for (BitmapFont f : fontes.values()) f.dispose();

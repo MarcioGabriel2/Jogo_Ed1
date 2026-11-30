@@ -404,7 +404,14 @@ abstract class TelaBase extends ScreenAdapter {
 
     /** O jogador acabou de clicar no X (ou na seta de sair, que fica no mesmo lugar) do canto superior esquerdo? */
     protected boolean cliqueNoBotaoFechar() {
-        return Gdx.input.justTouched() && dentro(mouse.x, mouse.y, FECHAR_X, FECHAR_Y, ICONE_BOTAO, ICONE_BOTAO);
+        boolean clicou = Gdx.input.justTouched() && dentro(mouse.x, mouse.y, FECHAR_X, FECHAR_Y, ICONE_BOTAO, ICONE_BOTAO);
+        if (clicou) somClique();
+        return clicou;
+    }
+
+    /** Toca o som de clique: usar só quando o clique leva a uma ação de verdade (botão, carta, opção). */
+    protected void somClique() {
+        jogo.audio.somClique();
     }
 
     private void desenharBotaoDeIcone(String caminho, float x, float y, String dica) {
@@ -424,10 +431,12 @@ abstract class TelaBase extends ScreenAdapter {
     protected boolean tratarBotoesDeCanto(Screen telaAtual) {
         if (!Gdx.input.justTouched()) return false;
         if (dentro(mouse.x, mouse.y, CANTO_X, TELA_CHEIA_Y, ICONE_BOTAO, ICONE_BOTAO)) {
+            somClique();
             jogo.alternarTelaCheia();
             return true;
         }
         if (dentro(mouse.x, mouse.y, CANTO_X, ENGRENAGEM_Y, ICONE_BOTAO, ICONE_BOTAO)) {
+            somClique();
             jogo.setScreen(new TelaConfiguracoes(jogo, telaAtual));
             return true;
         }

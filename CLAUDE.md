@@ -60,7 +60,7 @@ Qualidade do jogo · Vetor/Matriz · Generic · Arquivos · Pilha ou Fila · Lis
 ## Interface e configurações
 - **Esc na partida** = pausa (Voltar ao Jogo / Configurações / Voltar ao Menu / Sair do Jogo); nada anda pausado. **F11** alterna tela cheia;
   menu e seleção têm botões no canto inferior direito (tela cheia em cima, engrenagem embaixo).
-- **Configurações** (`TelaConfiguracoes` -> `save/config.txt`): volume de som/música (sem sons ainda; só guardam), **Modo Daltônico**
+- **Configurações** (`TelaConfiguracoes` -> `save/config.txt`): volume de som/música (aplicado na hora, `Audio`), **Modo Daltônico**
   (azul/laranja, `Cores.adversario()`), **Modo Rápido** (sem animações de voo/virada/"-1"/salto da mão, contorno de texto simples;
   ao ligar põe FPS em 60), **Limite de FPS** (30/60/120/ilimitado; V-Sync só até 60; `TrinityGame.aplicarConfiguracoes()`).
 - **Modos de tela** (`ModoDeTela`): Janela, Tela Cheia com Bordas (maximizada) e Tela Cheia sem Bordas (`setFullscreenMode` na resolução da área de trabalho). `Janela` (interface no `core`) é
@@ -75,10 +75,21 @@ Qualidade do jogo · Vetor/Matriz · Generic · Arquivos · Pilha ou Fila · Lis
   (engrenagem, tela cheia, X de fechar, `Sair.png` só no menu inicial; 24x24 em `assets/interface/`). Definitivos: salvar como `Engrenagem.png`,
   `Tela_Cheia.png`, `Fechar.png` em `arte\modelo` e rodar `importar_arte.bat`.
 
+## Áudio (`dados/Audio`, um só no `TrinityGame`)
+- Músicas em loop (`Music`, lidas aos poucos do disco): `musicas/menu.mp3` no menu, `musicas/calma.mp3` nas configurações
+  e na montagem do deck, `musicas/batalha.ogg` na partida. Cada tela chama `Audio.tocar()` no `show()`; a faixa anterior só
+  é PAUSADA, então ao voltar de outra tela ela continua de onde parou.
+- Esc na partida para a música (`Audio.pausar()`); Voltar ao Jogo retoma, inclusive depois de passar pelas configurações.
+  Revanche não reinicia a faixa.
+- Efeitos (`Sound`): `sons/clique.wav` (botões, cartas, interruptores — só em ações de verdade, não no medidor nem no vazio)
+  e `sons/girar.wav` (girar a carta, no máximo 1 som por quadro). Helper `TelaBase.somClique()`.
+- Volumes de `Configuracoes` aplicados ao vivo (`Audio.aplicarVolumes()`, chamado por `TrinityGame.aplicarConfiguracoes()` e
+  ao arrastar os medidores).
+
 ## Estrutura (pacote `com.trinity`)
 - `estruturas/` ListaEncadeada, Pilha, Fila, Ordenacao, Busca
 - `modelo/` Carta, Dono, Efeito, Habilidade, Tabuleiro, Jogada, Partida, IA (gulosa: mais capturas; gasta carta fraca primeiro)
-- `dados/` CatalogoCartas, Placar, Configuracoes, ModoDeTela
+- `dados/` CatalogoCartas, Placar, Configuracoes, ModoDeTela, Audio
 - `tela/` TelaBase, TelaMenu, TelaConfiguracoes, TelaSelecao, TelaPartida, Triangulo (geometria), Cores
 - `TrinityGame` (recursos compartilhados: fontes FreeType Poppins, retratos, catálogo, placar), `Janela`
 - Testes JUnit 5 em `core/src/test` (`JogoTest`, `ConfiguracoesTest`...).
@@ -110,8 +121,10 @@ Qualidade do jogo · Vetor/Matriz · Generic · Arquivos · Pilha ou Fila · Lis
 3. Nomes/valores das 12 cartas com arte JÁ atualizados. As provisórias (10, 14-20) ficam como estão: o usuário vai preenchendo os ids vagos com a arte dos mundos.
 3b. **Criar habilidade/poder para a Aranha (01) e a Serpente Roxa (12)** — o usuário pediu para deixar anotado.
 4. Migrar de fato para 640x360 + fonte pixelada; fundo/botões/cursor em pixel art.
-5. Sons, dificuldade da IA, fases/cartas ganhas, 2 jogadores.
+5. Música e sons prontos (`Audio`); falta dificuldade da IA, fases/cartas ganhas, 2 jogadores e trocar por faixas definitivas, se quiser.
 6. Possível `CREDITOS.txt` para assets de terceiros (CC-BY). Fonte Poppins (OFL) está em `assets\fontes`.
+   Nomes originais dos áudios (todos do freesound, renomeados no projeto): `Fanfare`, `Seranade`, `yet another soundtrack - Track 02 (Castle Von Krumpen)`,
+   `344509__jeremysykes__select05`, `666645__bboz87__shuffle_single`, `817579__silverdubloons__slidecard04`.
 7. Cronograma: 10–14/11 jogo completo c/ placeholders; 15–19/11 arquivos/menus; 20–23/11 arte/sons/polimento.
    Aconselhado começar com 10–12 cartas desenhadas (o CSV aceita qualquer quantidade).
 

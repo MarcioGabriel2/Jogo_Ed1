@@ -5,25 +5,23 @@ import java.util.Iterator;
 import java.util.NoSuchElementException;
 
 /**
- * ESTRUTURA DE DADOS: lista simplesmente encadeada GENÉRICA (feita à mão, sem java.util).
+ * Lista simplesmente encadeada genérica, feita por nós (sem usar o java.util).
  *
- * <p>Cada elemento fica num {@link No}, que guarda o valor e a referência para o próximo nó.
- * A lista guarda o primeiro nó ({@code inicio}), o último ({@code fim}) e o {@code tamanho}.
- * <pre>
- *   inicio -> [A|•] -> [B|•] -> [C|null] <- fim
- * </pre>
+ * <p>Cada elemento fica dentro de um {@link No}, que guarda o valor e quem é o próximo.
+ * A lista só precisa lembrar do primeiro nó ({@code inicio}), do último ({@code fim}) e do {@code tamanho}.
+ * Guardar o {@code fim} é o que deixa o adicionarFim rápido.
  *
- * <p>Custo das operações (n = tamanho):
- * adicionar no início/fim e remover o primeiro são O(1); obter, inserir ou remover por índice são O(n).
+ * <p>Custo (n = tamanho): adicionar no início ou no fim e remover o primeiro são O(1).
+ * Buscar, inserir ou remover por posição são O(n), porque precisa andar nó por nó.
  *
- * <p>Onde é usada: mãos dos jogadores, catálogo ordenado, capturas de cada jogada, telas.
- * Também é a base de {@link Pilha} e {@link Fila}.
+ * <p>É usada nas mãos dos jogadores, no catálogo, nas capturas de cada jogada e nas telas.
+ * A {@link Fila} e a {@link Pilha} também são feitas em cima dela.
  *
- * @param <T> tipo dos elementos guardados
+ * @param <T> tipo do que a lista guarda
  */
 public class ListaEncadeada<T> implements Iterable<T> {
 
-    /** Nó da lista: um valor e o link para o próximo nó. */
+    /** Um nó: o valor e o próximo da fila. */
     private static class No<T> {
         T valor;
         No<T> proximo;
@@ -83,7 +81,7 @@ public class ListaEncadeada<T> implements Iterable<T> {
         tamanho++;
     }
 
-    /** Insere no final da lista. O(1), porque guardamos o ponteiro {@code fim}. */
+    /** Insere no final da lista. O(1), porque a lista já sabe qual é o último nó. */
     public void adicionarFim(T valor) {
         No<T> no = new No<>(valor);
         if (fim == null) {
@@ -129,7 +127,7 @@ public class ListaEncadeada<T> implements Iterable<T> {
         if (indice == 0) return removerPrimeiro();
         No<T> anterior = noEm(indice - 1);
         No<T> alvo = anterior.proximo;
-        anterior.proximo = alvo.proximo; // "pula" o nó removido
+        anterior.proximo = alvo.proximo; // o anterior passa a apontar para o seguinte e o alvo sai da lista
         if (alvo == fim) fim = anterior;
         tamanho--;
         return alvo.valor;
@@ -151,12 +149,12 @@ public class ListaEncadeada<T> implements Iterable<T> {
 
     // ------------------------------------------------------------ outros
 
-    /** Ordena a própria lista com o merge sort de {@link Ordenacao} (estável). */
+    /** Ordena a lista usando o merge sort da classe {@link Ordenacao}. */
     public void ordenar(Comparator<? super T> comparador) {
         Ordenacao.mergeSort(this, comparador);
     }
 
-    /** Copia os elementos para um vetor (usado pela ordenação). */
+    /** Copia os elementos para um vetor. A ordenação precisa disso para trabalhar por índice. */
     public Object[] paraVetor() {
         Object[] vetor = new Object[tamanho];
         int i = 0;
@@ -164,7 +162,7 @@ public class ListaEncadeada<T> implements Iterable<T> {
         return vetor;
     }
 
-    /** Anda da cabeça até o nó da posição {@code indice} (sem checar limites). */
+    /** Anda do início até o nó da posição {@code indice}. Quem chama já checou se o índice existe. */
     private No<T> noEm(int indice) {
         No<T> no = inicio;
         for (int i = 0; i < indice; i++) no = no.proximo;
@@ -177,7 +175,7 @@ public class ListaEncadeada<T> implements Iterable<T> {
         }
     }
 
-    /** Permite usar a lista no {@code for (T x : lista)}. */
+    /** Faz a lista funcionar no {@code for (T x : lista)}. */
     @Override
     public Iterator<T> iterator() {
         return new Iterator<>() {

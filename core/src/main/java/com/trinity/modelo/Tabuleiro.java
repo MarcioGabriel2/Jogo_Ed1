@@ -13,15 +13,15 @@ import com.trinity.estruturas.ListaEncadeada;
  * Os lados de cada espaço são numerados 0,1,2 em sentido horário:
  * para cima: direita, base, esquerda; para baixo: topo, direita, esquerda.
  *
- * <p>ESTRUTURAS: as casas ficam num VETOR de 9 posições e a vizinhança nas MATRIZES
- * {@link #VIZINHO} e {@link #LADO_VIZINHO} (linha = espaço, coluna = lado). Assim, descobrir
- * quem encosta em quem é só uma consulta à tabela, sem contas geométricas.
+ * <p>As 9 casas ficam num vetor. Quem encosta em quem está nas matrizes {@link #VIZINHO} e
+ * {@link #LADO_VIZINHO} (linha = espaço, coluna = lado). Assim, para saber o vizinho basta
+ * consultar a tabela, sem fazer conta de geometria.
  */
 public class Tabuleiro {
 
     public static final int ESPACOS = 9;
 
-    /** VIZINHO[espaco][lado] = espaço vizinho, ou -1 se for a borda. */
+    /** VIZINHO[espaco][lado] = espaço que encosta nesse lado, ou -1 se não tem ninguém (borda). */
     public static final int[][] VIZINHO = {
             {-1, 2, -1},
             {2, 5, -1},
@@ -34,7 +34,7 @@ public class Tabuleiro {
             {-1, -1, 7}
     };
 
-    /** LADO_VIZINHO[espaco][lado] = lado do vizinho que encosta neste. */
+    /** LADO_VIZINHO[espaco][lado] = qual lado do vizinho é o que encosta neste. */
     public static final int[][] LADO_VIZINHO = {
             {-1, 0, -1},
             {2, 0, -1},
@@ -96,9 +96,9 @@ public class Tabuleiro {
     }
 
     /**
-     * Espaços que seriam capturados se a carta fosse jogada, sem alterar o tabuleiro.
-     * Regra: só a carta recém-colocada duela; cada lado encostado em carta inimiga compara os
-     * números e o MAIOR captura (empate não faz nada). Não há reação em cadeia.
+     * Diz quais espaços seriam capturados se a carta fosse jogada ali, sem mexer no tabuleiro.
+     * Só a carta que acabou de ser colocada duela: cada lado encostado numa carta inimiga compara
+     * os números e o maior captura (empate não faz nada). Não tem reação em cadeia.
      */
     public ListaEncadeada<Integer> simular(int espaco, Carta carta, int rotacao, Dono dono) {
         ListaEncadeada<Integer> capturados = new ListaEncadeada<>();

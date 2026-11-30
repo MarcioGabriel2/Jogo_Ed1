@@ -4,6 +4,7 @@ import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
 import com.badlogic.gdx.graphics.Texture;
 import com.trinity.TrinityGame;
+import com.trinity.dados.Audio;
 
 /**
  * Tela inicial: fundo com o título e os botões JOGAR e Sair do Jogo.
@@ -35,6 +36,7 @@ public class TelaMenu extends TelaBase {
     @Override
     public void show() {
         Gdx.input.setInputProcessor(null);
+        jogo.audio.tocar(Audio.Faixa.MENU);
     }
 
     @Override
@@ -71,8 +73,10 @@ public class TelaMenu extends TelaBase {
         boolean atalho = Gdx.input.isKeyJustPressed(Input.Keys.ENTER) || Gdx.input.isKeyJustPressed(Input.Keys.SPACE);
         boolean clicou = Gdx.input.justTouched();
         if (atalho || (clicou && dentro(mouse.x, mouse.y, jogarX, jogarY, BOTAO_L, BOTAO_A))) {
+            somClique();
             jogo.setScreen(new TelaSelecao(jogo));
         } else if (clicou && dentro(mouse.x, mouse.y, sairX, sairY, BOTAO_L, BOTAO_A)) {
+            somClique();
             Gdx.app.exit();
         }
     }

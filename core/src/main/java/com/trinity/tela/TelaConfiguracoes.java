@@ -5,6 +5,7 @@ import com.badlogic.gdx.Input;
 import com.badlogic.gdx.Screen;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer.ShapeType;
 import com.trinity.TrinityGame;
+import com.trinity.dados.Audio;
 import com.trinity.dados.Configuracoes;
 import com.trinity.dados.ModoDeTela;
 
@@ -45,6 +46,7 @@ public class TelaConfiguracoes extends TelaBase {
     @Override
     public void show() {
         Gdx.input.setInputProcessor(null);
+        jogo.audio.tocar(Audio.Faixa.CALMA);
     }
 
     @Override
@@ -95,14 +97,17 @@ public class TelaConfiguracoes extends TelaBase {
         } else if (escolherModoDeTela()) {
             // modo de tela trocado (já aplicado e salvo)
         } else if (sobreLinha(DALTONICO_Y)) {
+            somClique();
             config().setModoDaltonico(!config().isModoDaltonico());
             mudouOpcao();
         } else if (sobreLinha(DESEMPENHO_Y)) {
+            somClique();
             config().setModoDesempenho(!config().isModoDesempenho());
             // ligar o modo de desempenho coloca o limite em 60 FPS; depois o jogador ainda pode mudar o medidor
             if (config().isModoDesempenho()) config().setLimiteFps(Configuracoes.FPS_PADRAO);
             mudouOpcao();
         } else if (dentro(mouse.x, mouse.y, botaoX(), VOLTAR_Y, BOTAO_L, BOTAO_A)) {
+            somClique();
             voltar();
         }
     }
@@ -117,6 +122,7 @@ public class TelaConfiguracoes extends TelaBase {
         for (int i = 0; i < modos.length; i++) {
             if (dentro(mouse.x, mouse.y, CONTROLE_X - RADIO_RAIO, yDoModo(i) - RADIO_PASSO / 2, RADIO_L, RADIO_PASSO)) {
                 jogo.mudarModoDeTela(modos[i]);
+                somClique();
                 return true;
             }
         }
@@ -137,8 +143,10 @@ public class TelaConfiguracoes extends TelaBase {
     private void definirMedidor(int medidor, float posicao) {
         if (medidor == SOM) {
             config().setVolumeSom(posicao);
+            jogo.audio.aplicarVolumes();
         } else if (medidor == MUSICA) {
             config().setVolumeMusica(posicao);
+            jogo.audio.aplicarVolumes();
         } else {
             int opcoes = Configuracoes.OPCOES_FPS.length;
             int indice = Math.max(0, Math.min(opcoes - 1, Math.round(posicao * (opcoes - 1))));

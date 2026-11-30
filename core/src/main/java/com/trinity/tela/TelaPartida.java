@@ -6,6 +6,7 @@ import com.badlogic.gdx.InputAdapter;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer.ShapeType;
 import com.trinity.TrinityGame;
+import com.trinity.dados.Audio;
 import com.trinity.estruturas.Fila;
 import com.trinity.estruturas.ListaEncadeada;
 import com.trinity.modelo.Carta;
@@ -58,6 +59,8 @@ public class TelaPartida extends TelaBase {
     private int rotacao;
     private float espera;
     private boolean registrou;
+    /** O som de girar já tocou neste quadro? (a roda do mouse pode disparar vários giros de uma vez) */
+    private boolean somGirarTocado;
     private final ListaEncadeada<Carta> deck; // as 5 cartas escolhidas, para revanche e reconstruir o deck
     private boolean pausada;
     private final Color corPerda = new Color(Cores.PERDA);
@@ -71,7 +74,7 @@ public class TelaPartida extends TelaBase {
     private Triangulo vooOrigem;
     private float vooTempo;
 
-    // 2) VIRADA: cada carta capturada vira, uma de cada vez, na ordem em que saem de uma FILA.
+    // 2) VIRADA: as cartas capturadas entram numa fila e viram uma de cada vez, na ordem da captura.
     private final Fila<Integer> capturasPendentes = new Fila<>();
     private final boolean[] aindaNaoVirou = new boolean[Tabuleiro.ESPACOS];
     private Dono donoDaCaptura;       // quem capturou (as cartas ainda não viradas mostram a cor do oposto)
@@ -122,10 +125,17 @@ public class TelaPartida extends TelaBase {
                 return true;
             }
         });
+        // Ao voltar das Configurações com o menu de pausa aberto, a batalha volta tocando e já é pausada de novo.
+        jogo.audio.tocar(Audio.Faixa.BATALHA);
+        if (pausada) jogo.audio.pausar();
     }
 
     private void girar(int passos) {
         rotacao = (rotacao + passos) % 3;
+        if (!somGirarTocado) {
+            jogo.audio.somGirar();
+            somGirarTocado = true;
+        }
     }
 
     /** Posição da carta na mão, já com o avanço (salto) atual dela em direção ao tabuleiro. */
@@ -153,6 +163,7 @@ public class TelaPartida extends TelaBase {
 
     @Override
     public void render(float delta) {
+        somGirarTocado = false;
         atualizar(delta);
         desenhar();
     }
@@ -161,7 +172,10 @@ public class TelaPartida extends TelaBase {
 
     private void atualizar(float delta) {
         atualizarMouse();
-        if (Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) pausada = !pausada;
+        if (Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) {
+            pausada = !pausada;
+            musicaDaPausa();
+        }
         if (pausada) {
             atualizarPausa();
             return; // pausado: nada do jogo anda (nem a IA, nem as animações)
@@ -177,8 +191,13 @@ public class TelaPartida extends TelaBase {
             if (Gdx.input.isKeyJustPressed(Input.Keys.ENTER)) {
                 revanche();
             } else if (Gdx.input.justTouched()) {
-                if (dentro(mouse.x, mouse.y, REVANCHE_X, FIM_Y, BOTAO_L, BOTAO_A)) revanche();
-                else if (dentro(mouse.x, mouse.y, RECONSTRUIR_X, FIM_Y, BOTAO_L, BOTAO_A)) reconstruirDeck();
+                if (dentro(mouse.x, mouse.y, REVANCHE_X, FIM_Y, BOTAO_L, BOTAO_A)) {
+                    somClique();
+                    revanche();
+                } else if (dentro(mouse.x, mouse.y, RECONSTRUIR_X, FIM_Y, BOTAO_L, BOTAO_A)) {
+                    somClique();
+                    reconstruirDeck();
+                }
             }
             return;
         }
@@ -206,12 +225,14 @@ public class TelaPartida extends TelaBase {
 
         Carta clicada = cartaDoJogadorSob(mouse.x, mouse.y);
         if (clicada != null) {
+            somClique();
             selecionada = clicada == selecionada ? null : clicada;
             rotacao = 0;
             return;
         }
         int alvo = espacoVazioSob(mouse.x, mouse.y);
         if (selecionada != null && alvo >= 0) {
+            somClique();
             jogarComAnimacao(selecionada, alvo, rotacao);
             selecionada = null;
             rotacao = 0;
@@ -233,14 +254,25 @@ public class TelaPartida extends TelaBase {
     private void atualizarPausa() {
         if (!Gdx.input.justTouched()) return;
         if (dentro(mouse.x, mouse.y, PAUSA_X, PAUSA_VOLTAR_Y, BOTAO_L, BOTAO_A)) {
+            somClique();
             pausada = false;
+            musicaDaPausa();
         } else if (dentro(mouse.x, mouse.y, PAUSA_X, PAUSA_CONFIG_Y, BOTAO_L, BOTAO_A)) {
+            somClique();
             jogo.setScreen(new TelaConfiguracoes(jogo, this));
         } else if (dentro(mouse.x, mouse.y, PAUSA_X, PAUSA_MENU_Y, BOTAO_L, BOTAO_A)) {
+            somClique();
             jogo.setScreen(new TelaMenu(jogo));
         } else if (dentro(mouse.x, mouse.y, PAUSA_X, PAUSA_SAIR_Y, BOTAO_L, BOTAO_A)) {
+            somClique();
             Gdx.app.exit();
         }
+    }
+
+    /** Com o menu de pausa aberto a música de batalha para; ao voltar ao jogo, continua de onde estava. */
+    private void musicaDaPausa() {
+        if (pausada) jogo.audio.pausar();
+        else jogo.audio.retomar();
     }
 
     /** Joga no modelo e prepara as animações: o voo da carta e a fila de capturas a virar. */

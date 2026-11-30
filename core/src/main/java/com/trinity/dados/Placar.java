@@ -5,9 +5,9 @@ import com.badlogic.gdx.files.FileHandle;
 import com.trinity.modelo.Dono;
 
 /**
- * ARQUIVOS: vitórias, derrotas e empates, salvos em texto no formato {@code vitorias;derrotas;empates}
- * em {@code save/placar.txt} (pasta local do jogo). Se o arquivo não existir ou estiver
- * corrompido, o placar começa zerado.
+ * Placar de vitórias, derrotas e empates. Fica salvo em {@code save/placar.txt}, num texto simples
+ * como {@code vitorias;derrotas;empates}. Se o arquivo não existir ou estiver com defeito,
+ * o placar começa do zero.
  */
 public class Placar {
 
@@ -27,14 +27,14 @@ public class Placar {
                 p.derrotas = Integer.parseInt(partes[1]);
                 p.empates = Integer.parseInt(partes[2]);
             } catch (RuntimeException e) {
-                // arquivo corrompido: começa do zero
+                // se o arquivo estiver estragado, volta tudo para zero
                 p.vitorias = p.derrotas = p.empates = 0;
             }
         }
         return p;
     }
 
-    /** Registra o resultado (vencedor null = empate) e salva no arquivo. */
+    /** Soma o resultado da partida (vencedor null = empate) e já grava no arquivo. */
     public void registrar(Dono vencedor) {
         if (vencedor == null) empates++;
         else if (vencedor == Dono.JOGADOR) vitorias++;

@@ -5,6 +5,7 @@ import com.badlogic.gdx.Input;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer.ShapeType;
 import com.trinity.TrinityGame;
+import com.trinity.dados.Audio;
 import com.trinity.estruturas.ListaEncadeada;
 import com.trinity.modelo.Carta;
 import com.trinity.modelo.Partida;
@@ -13,8 +14,9 @@ import java.util.Comparator;
 import java.util.Random;
 
 /**
- * Tela onde o jogador monta a mão de 5 cartas entre todas as disponíveis.
- * Usa ListaEncadeada (cartas exibidas e escolhidas) e a ordenação própria (botão de ordem).
+ * Tela onde o jogador monta o deck, escolhendo 5 cartas entre todas as disponíveis.
+ * As cartas mostradas e as escolhidas ficam em listas encadeadas. O botão de ordem chama o
+ * merge sort próprio (por id, soma ou nome) através de {@code CatalogoCartas.ordenadas}.
  */
 public class TelaSelecao extends TelaBase {
 
@@ -48,6 +50,7 @@ public class TelaSelecao extends TelaBase {
     @Override
     public void show() {
         Gdx.input.setInputProcessor(null);
+        jogo.audio.tocar(Audio.Faixa.CALMA);
     }
 
     private void reordenar() {
@@ -76,6 +79,7 @@ public class TelaSelecao extends TelaBase {
     }
 
     private void iniciarPartida() {
+        somClique();
         jogo.setScreen(new TelaPartida(jogo, escolhidas));
     }
 
@@ -103,11 +107,13 @@ public class TelaSelecao extends TelaBase {
         }
 
         if (dentro(mouse.x, mouse.y, PAINEL_X, ORDEM_Y, BOTAO_L, BOTAO_A)) {
+            somClique();
             modo = (modo + 1) % MODOS.length;
             reordenar();
             return;
         }
         if (dentro(mouse.x, mouse.y, PAINEL_X, ALEATORIO_Y, BOTAO_L, BOTAO_A)) {
+            somClique();
             escolherAleatorias();
             return;
         }
@@ -118,8 +124,13 @@ public class TelaSelecao extends TelaBase {
         int i = 0;
         for (Carta carta : exibidas) {
             if (triangulos[i].contem(mouse.x, mouse.y)) {
-                if (escolhidas.contem(carta)) escolhidas.remover(carta);
-                else if (escolhidas.tamanho() < MAX) escolhidas.adicionarFim(carta);
+                if (escolhidas.contem(carta)) {
+                    escolhidas.remover(carta);
+                    somClique();
+                } else if (escolhidas.tamanho() < MAX) {
+                    escolhidas.adicionarFim(carta);
+                    somClique();
+                }
                 return;
             }
             i++;
